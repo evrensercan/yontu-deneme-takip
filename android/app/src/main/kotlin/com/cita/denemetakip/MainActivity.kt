@@ -1,4 +1,4 @@
-package com.yksdeneme.yks_deneme_takip
+package com.cita.denemetakip
 
 import io.flutter.embedding.android.FlutterActivity
 
