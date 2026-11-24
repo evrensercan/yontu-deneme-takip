@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../data/app_repository.dart';
+import '../design/theme.dart';
+import '../features/profile/backup_file_service.dart';
+import '../features/share/share_service.dart';
+import 'brand.dart';
+import 'profile_controller.dart';
+import 'router.dart';
+
+class YksApp extends StatefulWidget {
+  const YksApp({
+    super.key,
+    required this.repository,
+    this.backupFiles = const FilePickerBackupFileService(),
+    this.shareService = const SharePlusShareService(),
+  });
+
+  final AppRepository repository;
+  final BackupFileService backupFiles;
+  final ShareService shareService;
+
+  @override
+  State<YksApp> createState() => _YksAppState();
+}
+
+class _YksAppState extends State<YksApp> {
+  late final ProfileController _profileController = ProfileController(
+    widget.repository,
+  );
+  late final GoRouter _router = buildAppRouter(_profileController);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _profileController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        Provider<AppRepository>.value(value: widget.repository),
+        Provider<BackupFileService>.value(value: widget.backupFiles),
+        Provider<ShareService>.value(value: widget.shareService),
+        ChangeNotifierProvider<ProfileController>.value(
+          value: _profileController,
+        ),
+      ],
+      child: MaterialApp.router(
+        title: appBrandName,
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        locale: const Locale('tr', 'TR'),
+        supportedLocales: const [Locale('tr', 'TR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        routerConfig: _router,
+      ),
+    );
+  }
+}
