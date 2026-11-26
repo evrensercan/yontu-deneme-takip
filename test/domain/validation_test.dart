@@ -92,4 +92,76 @@ void main() {
     expect(issues.single.code, IssueCode.topicWrongOver);
     expect(issues.single.subjectId, 'tyt.turkce');
   });
+
+  test('konu sebebi konunun yanlış+boşunu aşarsa hata verir', () {
+    final attempt = withResult(
+      'tyt.turkce',
+      correct: 20,
+      wrong: 2,
+      misses: const [
+        TopicMiss(
+          topicId: _topic,
+          wrong: 1,
+          blank: 0,
+          errorTypes: {ErrorType.attention: 2},
+        ),
+      ],
+    );
+    final issues = validateAttempt(attempt);
+    expect(issues.single.code, IssueCode.errorTypesOver);
+    expect(issues.single.subjectId, 'tyt.turkce');
+    expect(issues.single.topicId, _topic);
+  });
+
+  test('konu sebebi sınıra eşitse geçerlidir', () {
+    final attempt = withResult(
+      'tyt.turkce',
+      correct: 20,
+      wrong: 2,
+      misses: const [
+        TopicMiss(
+          topicId: _topic,
+          wrong: 1,
+          blank: 1,
+          errorTypes: {ErrorType.attention: 2},
+        ),
+      ],
+    );
+    expect(validateAttempt(attempt), isEmpty);
+  });
+
+  test('negatif konu sebebi negative verir', () {
+    final attempt = withResult(
+      'tyt.turkce',
+      correct: 20,
+      wrong: 2,
+      misses: const [
+        TopicMiss(
+          topicId: _topic,
+          wrong: 1,
+          blank: 0,
+          errorTypes: {ErrorType.attention: -1},
+        ),
+      ],
+    );
+    final issues = validateAttempt(attempt);
+    expect(issues.map((i) => i.code), contains(IssueCode.negative));
+    expect(
+      issues.firstWhere((i) => i.code == IssueCode.negative).topicId,
+      _topic,
+    );
+  });
+
+  test('eski ders bazlı sebepli kayıt geçerli kalır', () {
+    final base = withResult('tyt.fizik', correct: 5, wrong: 2);
+    final attempt = base.copyWith(
+      results: [
+        for (final r in base.results)
+          r.subjectId == 'tyt.fizik'
+              ? r.copyWith(errorTypes: const {ErrorType.attention: 2})
+              : r,
+      ],
+    );
+    expect(validateAttempt(attempt), isEmpty);
+  });
 }

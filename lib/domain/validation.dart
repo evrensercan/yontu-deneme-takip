@@ -57,6 +57,23 @@ List<ValidationIssue> validateAttempt(Attempt attempt) {
           ValidationIssue(IssueCode.negative, subjectId, topicId: miss.topicId),
         );
       }
+      // Konu düzeyi sebep kontrolleri
+      if (miss.errorTypes.values.any((count) => count < 0)) {
+        issues.add(
+          ValidationIssue(IssueCode.negative, subjectId, topicId: miss.topicId),
+        );
+      }
+      final missBlank = miss.blank < 0 ? 0 : miss.blank;
+      final missWrong = miss.wrong < 0 ? 0 : miss.wrong;
+      if (miss.errorTypeTotal > missWrong + missBlank) {
+        issues.add(
+          ValidationIssue(
+            IssueCode.errorTypesOver,
+            subjectId,
+            topicId: miss.topicId,
+          ),
+        );
+      }
       taggedWrong += miss.wrong;
       taggedBlank += miss.blank;
     }
