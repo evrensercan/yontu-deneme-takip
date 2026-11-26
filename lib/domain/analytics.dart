@@ -205,11 +205,38 @@ List<TopicPriority> rankSubjectTopics(
   int limit = 5,
 }) => _rankTopics(attempts, subjectId, limit);
 
+/// Aralıktaki toplam fireye (yanlış + boş) göre; yakınlık ağırlığı yok.
+List<TopicPriority> rankTopicsByFire(
+  List<Attempt> attempts, {
+  String? subjectId,
+  int limit = 5,
+}) {
+  final ranked = _collectTopics(attempts, subjectId)
+    ..sort((a, b) {
+      final byTotal = b.total.compareTo(a.total);
+      if (byTotal != 0) return byTotal;
+      final byCount = b.attemptCount.compareTo(a.attemptCount);
+      return byCount != 0 ? byCount : compareTr(a.name, b.name);
+    });
+  return ranked.take(limit).toList();
+}
+
 List<TopicPriority> _rankTopics(
   List<Attempt> attempts,
   String? subjectId,
   int limit,
 ) {
+  final ranked = _collectTopics(attempts, subjectId)
+    ..sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      if (byScore != 0) return byScore;
+      final byCount = b.attemptCount.compareTo(a.attemptCount);
+      return byCount != 0 ? byCount : compareTr(a.name, b.name);
+    });
+  return ranked.take(limit).toList();
+}
+
+List<TopicPriority> _collectTopics(List<Attempt> attempts, String? subjectId) {
   final newestFirst = [...attempts]
     ..sort((a, b) => compareChronologically(b, a));
   final items = <String, TopicPriority>{};
@@ -239,14 +266,7 @@ List<TopicPriority> _rankTopics(
       }
     }
   }
-  final ranked = items.values.toList()
-    ..sort((a, b) {
-      final byScore = b.score.compareTo(a.score);
-      if (byScore != 0) return byScore;
-      final byCount = b.attemptCount.compareTo(a.attemptCount);
-      return byCount != 0 ? byCount : compareTr(a.name, b.name);
-    });
-  return ranked.take(limit).toList();
+  return items.values.toList();
 }
 
 String? buildInsight(List<SubjectStat> stats, int attemptCount) {

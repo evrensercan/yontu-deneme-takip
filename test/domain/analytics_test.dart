@@ -279,4 +279,65 @@ void main() {
       );
     });
   });
+
+  group('rankTopicsByFire', () {
+    const a = 'tyt.turkce.sozcukte-anlam';
+    const b = 'tyt.turkce.cumlede-anlam';
+    Attempt turkce(String id, int d, List<TopicMiss> misses) => tyt(
+      id,
+      day(d),
+      wrong: {'tyt.turkce': misses.fold(0, (s, m) => s + m.wrong)},
+      misses: {'tyt.turkce': misses},
+    );
+
+    test('toplam fireye göre sıralar, yakınlığa bakmaz', () {
+      final ranked = rankTopicsByFire([
+        turkce('old', 1, const [TopicMiss(topicId: a, wrong: 6, blank: 0)]),
+        turkce('new', 2, const [TopicMiss(topicId: b, wrong: 4, blank: 0)]),
+      ]);
+      expect(ranked.map((t) => t.topicId).toList(), [a, b]);
+    });
+
+    test('eşit firede daha çok denemede görülen önce gelir', () {
+      final ranked = rankTopicsByFire([
+        turkce('x', 1, const [
+          TopicMiss(topicId: a, wrong: 2, blank: 0),
+          TopicMiss(topicId: b, wrong: 4, blank: 0),
+        ]),
+        turkce('y', 2, const [TopicMiss(topicId: a, wrong: 2, blank: 0)]),
+      ]);
+      expect(ranked.map((t) => t.topicId).toList(), [a, b]);
+    });
+
+    test('subjectId verilince yalnız o dersin konuları gelir', () {
+      final attempt = tyt(
+        'm',
+        day(1),
+        wrong: {'tyt.turkce': 2, 'tyt.matematik': 3},
+        misses: {
+          'tyt.turkce': const [TopicMiss(topicId: a, wrong: 2, blank: 0)],
+          'tyt.matematik': [
+            TopicMiss(
+              topicId: getSubject(
+                'tyt.matematik',
+              )!.topicGroups.first.topics.first.id,
+              wrong: 3,
+              blank: 0,
+            ),
+          ],
+        },
+      );
+      final ranked = rankTopicsByFire([attempt], subjectId: 'tyt.turkce');
+      expect(ranked.map((t) => t.topicId).toList(), [a]);
+    });
+
+    test('limit uygulanır', () {
+      final topics = getSubject('tyt.turkce')!.topicGroups
+          .expand((g) => g.topics)
+          .take(6)
+          .map((t) => TopicMiss(topicId: t.id, wrong: 1, blank: 0))
+          .toList();
+      expect(rankTopicsByFire([turkce('l', 1, topics)]).length, 5);
+    });
+  });
 }
