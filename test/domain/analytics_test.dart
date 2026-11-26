@@ -225,4 +225,42 @@ void main() {
     final ranked = rankSubjectTopics([attempt, other], 'ayt.kimya');
     expect(ranked.single.topicId, kimya);
   });
+
+  group('baskın sebep', () {
+    const topic = 'tyt.turkce.sozcukte-anlam';
+    Attempt uslu(String id, int day, [Map<ErrorType, int> types = const {}]) =>
+        tyt(
+          id,
+          '2026-11-0$day',
+          wrong: {'tyt.turkce': 3},
+          misses: {
+            'tyt.turkce': [
+              TopicMiss(topicId: topic, wrong: 3, blank: 0, errorTypes: types),
+            ],
+          },
+        );
+
+    test('öncelikli konu baskın sebebi verir', () {
+      final top = rankTopicPriorities([
+        uslu('a', 1, {ErrorType.attention: 2, ErrorType.time: 1}),
+        uslu('b', 2, {ErrorType.attention: 1}),
+      ]).first;
+      expect(top.errorTypes, {ErrorType.attention: 3, ErrorType.time: 1});
+      expect(top.dominantErrorType, ErrorType.attention);
+    });
+
+    test('eşitlikte ErrorType sırasındaki ilk gelir', () {
+      final top = rankTopicPriorities([
+        uslu('a', 1, {ErrorType.time: 1, ErrorType.calculation: 1}),
+      ]).first;
+      expect(top.dominantErrorType, ErrorType.calculation);
+    });
+
+    test('sebepsiz konunun baskın sebebi yoktur', () {
+      expect(
+        rankTopicPriorities([uslu('a', 1)]).first.dominantErrorType,
+        isNull,
+      );
+    });
+  });
 }

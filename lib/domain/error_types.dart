@@ -39,9 +39,14 @@ List<ErrorTypeShare> buildErrorTypeShares(
   for (final attempt in attempts) {
     for (final result in attempt.results) {
       if (subjectId != null && result.subjectId != subjectId) continue;
-      result.errorTypes.forEach((type, count) {
+      // Eski ders sebepleri ve konu sebepleri birlikte sayılır.
+      void add(Map<ErrorType, int> types) => types.forEach((type, count) {
         if (count > 0) counts[type] = (counts[type] ?? 0) + count;
       });
+      add(result.errorTypes);
+      for (final miss in result.topicMisses) {
+        add(miss.errorTypes);
+      }
     }
   }
   final total = counts.values.fold(0, (sum, v) => sum + v);

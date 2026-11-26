@@ -51,6 +51,7 @@ class TopicPriority {
     required this.blank,
     required this.attemptCount,
     required this.score,
+    this.errorTypes = const {},
   });
 
   final String topicId;
@@ -60,8 +61,23 @@ class TopicPriority {
   final int blank;
   final int attemptCount;
   final double score;
+  final Map<ErrorType, int> errorTypes;
 
   int get total => wrong + blank;
+
+  /// En büyük sayaçlı sebep; eşitlikte ErrorType sırası, sebep yoksa null.
+  ErrorType? get dominantErrorType {
+    ErrorType? best;
+    var bestCount = 0;
+    for (final type in ErrorType.values) {
+      final count = errorTypes[type] ?? 0;
+      if (count > bestCount) {
+        best = type;
+        bestCount = count;
+      }
+    }
+    return best;
+  }
 }
 
 class SubjectEntry {
@@ -210,6 +226,14 @@ List<TopicPriority> _rankTopics(
           blank: (old?.blank ?? 0) + miss.blank,
           attemptCount: (old?.attemptCount ?? 0) + 1,
           score: (old?.score ?? 0) + (miss.wrong + miss.blank) * weight,
+          errorTypes: {
+            for (final type in ErrorType.values)
+              if (((old?.errorTypes[type] ?? 0) +
+                      (miss.errorTypes[type] ?? 0)) >
+                  0)
+                type:
+                    (old?.errorTypes[type] ?? 0) + (miss.errorTypes[type] ?? 0),
+          },
         );
       }
     }

@@ -101,4 +101,33 @@ void main() {
     expect(errorTypeName(ErrorType.time), 'Süre yetmedi');
     expect(errorTypeAdvice(ErrorType.calculation), contains('soru pratiği'));
   });
+
+  test('sebep payları konu ve eski ders sebeplerini birlikte sayar', () {
+    final a = tagged(
+      'a',
+      types: const {ErrorType.attention: 1, ErrorType.calculation: 1},
+    );
+    final b = tagged('b');
+    final withTopic = b.copyWith(
+      results: [
+        for (final r in b.results)
+          r.subjectId == 'tyt.matematik'
+              ? r.copyWith(
+                  topicMisses: const [
+                    TopicMiss(
+                      topicId: 'tyt.matematik.temel-kavramlar',
+                      wrong: 3,
+                      blank: 0,
+                      errorTypes: {ErrorType.attention: 2},
+                    ),
+                  ],
+                )
+              : r,
+      ],
+    );
+    final shares = buildErrorTypeShares([a, withTopic]);
+    expect(shares.first.type, ErrorType.attention);
+    expect(shares.first.count, 3);
+    expect(shares, hasLength(2));
+  });
 }
