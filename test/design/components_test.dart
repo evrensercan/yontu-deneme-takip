@@ -6,6 +6,7 @@ import 'package:yks_deneme_takip/design/components/confirm_dialog.dart';
 import 'package:yks_deneme_takip/design/components/delta_badge.dart';
 import 'package:yks_deneme_takip/design/components/net_number_field.dart';
 import 'package:yks_deneme_takip/design/components/topic_counter_chip.dart';
+import 'package:yks_deneme_takip/design/components/yontu_mark.dart';
 import 'package:yks_deneme_takip/design/design_showcase_page.dart';
 import 'package:yks_deneme_takip/design/theme.dart';
 import 'package:yks_deneme_takip/design/tokens.dart';
@@ -24,7 +25,9 @@ void main() {
       tester.getSize(find.byType(FilledButton)).height,
       greaterThanOrEqualTo(48),
     );
-    final style = DefaultTextStyle.of(tester.element(find.text('Kaydet'))).style;
+    final style = DefaultTextStyle.of(
+      tester.element(find.text('Kaydet')),
+    ).style;
     expect(style.color, AppColors.onPrimary);
   });
 
@@ -200,5 +203,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Tasarım Vitrini'), findsOneWidget);
+  });
+
+  testWidgets('YontuMark istenen boyutta logo olarak okunur', (tester) async {
+    await tester.pumpWidget(host(const YontuMark(size: 64)));
+    expect(tester.getSize(find.byType(YontuMark)), const Size(64, 64));
+    expect(find.bySemanticsLabel('Yontu logosu'), findsOneWidget);
   });
 }

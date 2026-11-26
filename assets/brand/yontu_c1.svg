@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" width="1024" height="1024">
+  <rect width="1254" height="1254" rx="280" fill="#0E5E5A"/>
+  <g transform="translate(4 22)">
+    <path d="M255 970 L262 800 L300 688 L395 635 L437 660 L470 718 L470 970 Z" fill="#DCCAAE"/>
+    <path d="M300 688 L322 745 L266 795 Z" fill="#CDB797"/>
+    <path d="M322 745 L395 775 L428 830 L372 905 L335 885 L300 890 L340 820 Z" fill="#CDB797"/>
+    <path d="M255 970 L260 918 L335 885 L372 905 L395 970 Z" fill="#D3BFA1"/>
+    <path d="M395 635 L437 660 L470 718 L470 970 L395 970 L372 905 L428 830 L395 775 Z" fill="#AE957A"/>
+    <path d="M527 970 V632 L540 582 L708 505 L740 560 V970 Z" fill="#D9C2A4"/>
+    <path d="M527 970 V632 L655 600 V970 Z" fill="#F5E5CB"/>
+    <path d="M527 632 L540 582 L708 505 L655 600 Z" fill="#FBF1DF"/>
+    <rect x="804" y="437" width="188" height="533" fill="#DB8A22"/>
+    <rect x="804" y="437" width="146" height="533" fill="#EBA02E"/>
+    <rect x="804" y="437" width="93" height="533" fill="#F7B84A"/>
+    <path d="M804 440 L855 333 H940 L992 440 L948 462 L897 437 L853 462 Z" fill="#EFD3A6"/>
+    <path d="M804 440 L855 333 H897 V437 L853 462 Z" fill="#F7E6C8"/>
+    <path d="M897 240 L855 333 H940 Z" fill="#123B38"/>
+    <path d="M897 240 L855 333 H897 Z" fill="#1A4A47"/>
+  </g>
+</svg>

@@ -1,4 +1,4 @@
-# Çıta: Deneme Takip & Analiz
+# Yontu: Deneme Takip & Analiz
 
 TYT ve AYT deneme sonuçlarını kaydedip netleri, konu eksiklerini ve gelişimi analiz eden Flutter mobil uygulaması. Hesap gerektirmez; veriler cihazda tutulur.
 

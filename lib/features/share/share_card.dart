@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/brand.dart';
 import '../../catalog/catalog.dart';
 import '../../design/components/app_progress_bar.dart';
+import '../../design/components/yontu_mark.dart';
 import '../../design/tokens.dart';
 import '../../domain/compare.dart';
 import '../../domain/models.dart';
@@ -186,12 +187,8 @@ class ShareCard extends StatelessWidget {
               ],
               Row(
                 children: [
-                  const Icon(
-                    Icons.show_chart_rounded,
-                    color: AppColors.accent,
-                    size: 22,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const YontuMark(size: 36, showBackground: false),
+                  const SizedBox(width: AppSpacing.xs),
                   const Text(
                     appBrandName,
                     style: TextStyle(
