@@ -145,14 +145,17 @@ class AttemptDraftController extends ChangeNotifier {
     (attempt) => attempt.copyWith(
       results: [
         for (final result in attempt.results)
-          result.subjectId == subjectId
-              ? _trimLegacyTypes(change(result))
-              : result,
+          result.subjectId == subjectId ? change(result) : result,
       ],
     ),
   );
 
-  /// Eski ders düzeyi hata türleri artık düzenlenemediği için yeni sınıra kırpılır.
+  /// Kayda gidecek hal: düzenlenemeyen eski ders düzeyi hata türleri yeni
+  /// sınıra yalnızca burada kırpılır, taslak olduğu gibi kalır.
+  Attempt get attemptForSave => attempt.copyWith(
+    results: [for (final r in attempt.results) _trimLegacyTypes(r)],
+  );
+
   SubjectResult _trimLegacyTypes(SubjectResult r) {
     if (r.errorTypes.isEmpty) return r;
     final blank = calcBlank(r.questionCount, r.correct, r.wrong);
@@ -210,7 +213,7 @@ class AttemptDraftController extends ChangeNotifier {
   /// Denemeyi doğrulayıp kaydeder. Geçersizse istisna fırlatır.
   Future<Attempt> save() async {
     _timer?.cancel();
-    final saved = attempt.copyWith(updatedAt: _now());
+    final saved = attemptForSave.copyWith(updatedAt: _now());
     await _repository.saveAttempt(saved);
     _dirty = false;
     if (isEditing) {

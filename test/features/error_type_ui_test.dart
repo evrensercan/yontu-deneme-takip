@@ -155,6 +155,47 @@ void main() {
     await disposeApp(tester, repo);
   });
 
+  testWidgets('taşan değer düzeltilince eski hata türleri korunur', (
+    tester,
+  ) async {
+    final repo = await open(tester, [
+      tagged(
+        'a',
+        correct: 24,
+        wrong: 6,
+        types: const {ErrorType.knowledge: 16},
+      ),
+    ]);
+    await tester.tap(find.text('Denemeler').last);
+    await settle(tester);
+    await tester.tap(find.text('20 Kasım'));
+    await settle(tester);
+    await tapButton(tester, 'Düzenle');
+    await tapButton(tester, 'Devam');
+    // Yanlışlıkla 243 yazılıp 24'e dönülür; sınır geçici olarak 6'ya iner.
+    await tester.enterText(fieldIn('tyt.matematik-correct'), '243');
+    await tester.pump();
+    await tester.enterText(fieldIn('tyt.matematik-correct'), '24');
+    // Otomatik taslak kaydının yazılmasını bekle.
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    final draft = await tester.runAsync(() => repo.getEditDraft('a'));
+    final math = draft!.attempt.results.firstWhere(
+      (r) => r.subjectId == 'tyt.matematik',
+    );
+    expect(math.errorTypes, {ErrorType.knowledge: 16});
+    await tapButton(tester, 'Devam');
+    await tapButton(tester, 'Kaydet');
+    final saved = (await tester.runAsync(repo.listAttempts))!.single;
+    expect(
+      saved.results
+          .firstWhere((r) => r.subjectId == 'tyt.matematik')
+          .errorTypes,
+      {ErrorType.knowledge: 16},
+    );
+    await disposeApp(tester, repo);
+  });
+
   testWidgets('detay ve analiz hata türlerini gösterir', (tester) async {
     final repo = await open(tester, [
       tagged(

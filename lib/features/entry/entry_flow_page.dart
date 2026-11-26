@@ -76,7 +76,7 @@ class _EntryFlowPageState extends State<EntryFlowPage>
 
   bool get _canContinue {
     final attempt = _controller.attempt;
-    final issues = validateAttempt(attempt);
+    final issues = validateAttempt(_controller.attemptForSave);
     if (_step == 1) {
       return !issues.any((i) => i.code == IssueCode.invalidBranch);
     }

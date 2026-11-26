@@ -105,13 +105,11 @@ class _StepTopicsState extends State<StepTopics> {
         else if (issue.code == IssueCode.topicBlankOver)
           '${getSubjectName(issue.subjectId)}: işaretli boşlar boş soru '
               'sayısını aşıyor, Boş sekmesinden azalt'
+        // Ders düzeyi taşma kayıtta kırpıldığı için uyarılmaz.
         else if (issue.code == IssueCode.errorTypesOver &&
             issue.topicId != null)
           '${getSubjectName(issue.subjectId)}: '
               '${getTopicName(issue.topicId!)} sebepleri yanlış ve boş '
-              'toplamını aşıyor'
-        else if (issue.code == IssueCode.errorTypesOver)
-          '${getSubjectName(issue.subjectId)}: hata türleri yanlış ve boş '
               'toplamını aşıyor',
     };
 
