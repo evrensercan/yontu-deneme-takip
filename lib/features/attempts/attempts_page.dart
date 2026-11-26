@@ -6,7 +6,6 @@ import '../../catalog/catalog.dart';
 import '../../data/app_repository.dart';
 import '../../design/components/app_button.dart';
 import '../../design/components/app_card.dart';
-import '../../design/components/app_segmented_control.dart';
 import '../../design/components/empty_state_view.dart';
 import '../../design/tokens.dart';
 import '../../domain/calendar.dart';
@@ -76,12 +75,7 @@ class _AttemptsPageState extends State<AttemptsPage> {
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            Text(
-              'Denemeler',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
+            _header(all.isNotEmpty),
             const SizedBox(height: AppSpacing.md),
             if (all.isEmpty)
               AppCard(
@@ -112,51 +106,87 @@ class _AttemptsPageState extends State<AttemptsPage> {
     );
   }
 
+  Widget _header(bool hasAttempts) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          'Denemeler',
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ),
+      if (hasAttempts)
+        IconButton(
+          tooltip: _calendar ? 'Liste görünümü' : 'Takvim görünümü',
+          icon: Icon(
+            _calendar ? Icons.view_list_rounded : Icons.calendar_month_outlined,
+          ),
+          onPressed: () => setState(() => _calendar = !_calendar),
+        ),
+    ],
+  );
+
+  /// Tümü / TYT genel / AYT genel / Branş tek çip sırasında.
+  String get _filterKey => switch ((_exam, _kind)) {
+    (null, AttemptKind.branch) => 'brans',
+    (ExamType.tyt, _) => 'tyt',
+    (ExamType.ayt, _) => 'ayt',
+    _ => 'tumu',
+  };
+
+  void _setFilter(String key) => setState(() {
+    _exam = switch (key) {
+      'tyt' => ExamType.tyt,
+      'ayt' => ExamType.ayt,
+      _ => null,
+    };
+    _kind = switch (key) {
+      'tyt' || 'ayt' => AttemptKind.general,
+      'brans' => AttemptKind.branch,
+      _ => null,
+    };
+    if (key != 'brans') _subjectId = null;
+  });
+
   List<Widget> _filters(List<Attempt> all) {
     final branchSubjects = <String>{
       for (final a in all)
-        if (a.kind == AttemptKind.branch && (_exam == null || a.exam == _exam))
-          a.results.single.subjectId,
+        if (a.kind == AttemptKind.branch) a.results.single.subjectId,
     }.toList()..sort((a, b) => compareTr(getSubjectName(a), getSubjectName(b)));
+    final selected = _filterKey;
     return [
-      AppSegmentedControl<bool>(
-        label: 'Görünüm',
-        options: const [
-          SegmentOption(false, 'Liste'),
-          SegmentOption(true, 'Takvim'),
+      // Dört seçenek dar ekranda da tamamen görünsün diye sarılır.
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        children: [
+          for (final (key, label) in const [
+            ('tumu', 'Tümü'),
+            ('tyt', 'TYT'),
+            ('ayt', 'AYT'),
+            ('brans', 'Branş'),
+          ])
+            ChoiceChip(
+              key: ValueKey('attempt-chip-$key'),
+              label: Text(label),
+              selected: selected == key,
+              showCheckmark: false,
+              selectedColor: AppColors.primary,
+              backgroundColor: AppColors.surface,
+              side: BorderSide(
+                color: selected == key ? AppColors.primary : AppColors.line,
+              ),
+              labelStyle: TextStyle(
+                color: selected == key ? AppColors.onPrimary : AppColors.ink,
+                fontWeight: FontWeight.w700,
+              ),
+              shape: const StadiumBorder(),
+              onSelected: (_) => _setFilter(key),
+            ),
         ],
-        value: _calendar,
-        onChanged: (value) => setState(() => _calendar = value),
       ),
-      const SizedBox(height: AppSpacing.sm),
-      AppSegmentedControl<ExamType?>(
-        label: 'Sınav filtresi',
-        options: const [
-          SegmentOption(null, 'Tümü'),
-          SegmentOption(ExamType.tyt, 'TYT'),
-          SegmentOption(ExamType.ayt, 'AYT'),
-        ],
-        value: _exam,
-        onChanged: (value) => setState(() {
-          _exam = value;
-          _subjectId = null;
-        }),
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      AppSegmentedControl<AttemptKind?>(
-        label: 'Tür filtresi',
-        options: const [
-          SegmentOption(null, 'Hepsi'),
-          SegmentOption(AttemptKind.general, 'Genel'),
-          SegmentOption(AttemptKind.branch, 'Branş'),
-        ],
-        value: _kind,
-        onChanged: (value) => setState(() {
-          _kind = value;
-          _subjectId = null;
-        }),
-      ),
-      if (_kind == AttemptKind.branch && branchSubjects.isNotEmpty) ...[
+      if (selected == 'brans' && branchSubjects.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,

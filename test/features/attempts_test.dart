@@ -73,7 +73,7 @@ void main() {
   testWidgets('TYT filtresi AYT denemelerini gizler', (tester) async {
     final repo = await openAttempts(tester, [tyt, ayt]);
     expect(find.text('18 Kasım'), findsOneWidget);
-    await tester.tap(find.text('TYT').first);
+    await tester.tap(find.byKey(const ValueKey('attempt-chip-tyt')));
     await settle(tester);
     expect(find.text('18 Kasım'), findsNothing);
     expect(find.text('20 Kasım'), findsOneWidget);
@@ -97,7 +97,7 @@ void main() {
       0,
     );
     final repo = await openAttempts(tester, [tyt, branch, other]);
-    await tester.tap(find.text('Branş'));
+    await tester.tap(find.byKey(const ValueKey('attempt-chip-brans')));
     await settle(tester);
     expect(find.text('20 Kasım'), findsNothing);
     expect(find.text('15 Kasım'), findsOneWidget);
@@ -124,7 +124,7 @@ void main() {
     final repo = await openAttempts(tester, [
       filled(attemptOn('t', date), 'tyt.turkce', 10, 0),
     ]);
-    await tester.tap(find.text('Takvim'));
+    await tester.tap(find.byTooltip('Takvim görünümü'));
     await settle(tester);
     await tester.tap(find.byKey(ValueKey('day-$date')));
     await settle(tester);
@@ -236,9 +236,49 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final repo = await openAttempts(tester, [tyt, ayt, branch]);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Takvim'));
+    await tester.tap(find.byTooltip('Takvim görünümü'));
     await settle(tester);
     expect(tester.takeException(), isNull);
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('TYT çipi AYT ve branş denemelerini gizler', (tester) async {
+    final repo = await openAttempts(tester, [tyt, ayt, branch]);
+    await tester.tap(find.byKey(const ValueKey('attempt-chip-tyt')));
+    await settle(tester);
+    expect(find.text('20 Kasım'), findsOneWidget);
+    expect(find.text('18 Kasım'), findsNothing);
+    expect(find.text('15 Kasım'), findsNothing);
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('Tümü seçilince branş ders seçimi temizlenir', (tester) async {
+    final repo = await openAttempts(tester, [tyt, branch]);
+    await tester.tap(find.byKey(const ValueKey('attempt-chip-brans')));
+    await settle(tester);
+    await tester.tap(find.text('Kimya').first);
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('attempt-chip-tumu')));
+    await settle(tester);
+    expect(find.text('20 Kasım'), findsOneWidget);
+    expect(find.text('15 Kasım'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('attempt-chip-brans')));
+    await settle(tester);
+    final chip = tester.widget<ChoiceChip>(
+      find.widgetWithText(ChoiceChip, 'Kimya'),
+    );
+    expect(chip.selected, isFalse);
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('ikon düğmesi takvime ve listeye geçer', (tester) async {
+    final repo = await openAttempts(tester, [tyt]);
+    await tester.tap(find.byTooltip('Takvim görünümü'));
+    await settle(tester);
+    expect(find.byTooltip('Liste görünümü'), findsOneWidget);
+    await tester.tap(find.byTooltip('Liste görünümü'));
+    await settle(tester);
+    expect(find.text('20 Kasım'), findsOneWidget);
     await disposeApp(tester, repo);
   });
 }
