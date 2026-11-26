@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
@@ -159,7 +160,12 @@ class AttemptDraftController extends ChangeNotifier {
   SubjectResult _trimLegacyTypes(SubjectResult r) {
     if (r.errorTypes.isEmpty) return r;
     final blank = calcBlank(r.questionCount, r.correct, r.wrong);
-    final limit = r.wrong + (blank < 0 ? 0 : blank);
+    // Konu sebepleri zaten sayılan hataları düşer; eski sayaç kalan payla sınırlı.
+    final topicTotal = r.topicMisses.fold(
+      0,
+      (sum, m) => sum + m.errorTypeTotal,
+    );
+    final limit = max<int>(0, r.wrong + max<int>(blank, 0) - topicTotal);
     return r.copyWith(errorTypes: trimErrorTypes(r.errorTypes, limit));
   }
 

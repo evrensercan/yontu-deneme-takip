@@ -248,6 +248,36 @@ void main() {
     await disposeApp(tester, repo);
   });
 
+  testWidgets('işlem hatası çoğunluktaysa doğru yazımla görünür', (
+    tester,
+  ) async {
+    final repo = await openAnalysis(tester, [
+      tytWith('a', '2026-11-01', 20, const [
+        TopicMiss(
+          topicId: 'tyt.turkce.sozcukte-anlam',
+          wrong: 3,
+          blank: 0,
+          errorTypes: {ErrorType.calculation: 3},
+        ),
+      ]),
+    ]);
+    await tester.scrollUntilVisible(find.text('Sözcükte Anlam'), 300);
+    expect(find.textContaining('çoğu işlem hatası'), findsOneWidget);
+    expect(find.textContaining('i̇şlem'), findsNothing);
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('sebepsiz konuda çoğu eki görünmez', (tester) async {
+    final repo = await openAnalysis(tester, [
+      tytWith('a', '2026-11-01', 20, const [
+        TopicMiss(topicId: 'tyt.turkce.sozcukte-anlam', wrong: 3, blank: 0),
+      ]),
+    ]);
+    await tester.scrollUntilVisible(find.text('Sözcükte Anlam'), 300);
+    expect(find.textContaining('çoğu'), findsNothing);
+    await disposeApp(tester, repo);
+  });
+
   testWidgets('analiz 1,3 yazı ölçeğinde taşmaz', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

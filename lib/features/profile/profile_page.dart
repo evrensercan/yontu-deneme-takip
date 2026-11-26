@@ -89,7 +89,8 @@ class _ProfilePageState extends State<ProfilePage> {
     var message = 'Örnek veri yüklendi';
     try {
       await repo.replaceAll(
-        profile ?? demoProfile,
+        // Örnek veri SAY alanına göre üretildiği için alan zorlanır.
+        (profile ?? demoProfile).copyWith(track: Track.say),
         buildDemoAttempts(today: DateTime.now()),
       );
     } catch (_) {

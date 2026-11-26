@@ -155,6 +155,36 @@ void main() {
     await disposeApp(tester, repo);
   });
 
+  testWidgets('konu sebepleri eklenince eski ders sayaçları çift sayılmaz', (
+    tester,
+  ) async {
+    final repo = await open(tester, [
+      tagged('a', correct: 34, wrong: 6, types: const {ErrorType.knowledge: 6}),
+    ]);
+    await tester.tap(find.text('Denemeler').last);
+    await settle(tester);
+    await tester.tap(find.text('20 Kasım'));
+    await settle(tester);
+    await tapButton(tester, 'Düzenle');
+    await tapButton(tester, 'Devam');
+    await tapButton(tester, 'Devam');
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(topicChip());
+      await tester.pump();
+    }
+    for (var i = 0; i < 6; i++) {
+      await tapReason(tester, 'Dikkat hatası');
+    }
+    await tapButton(tester, 'Kaydet');
+    final saved = (await tester.runAsync(repo.listAttempts))!.single;
+    final math = saved.results.firstWhere(
+      (r) => r.subjectId == 'tyt.matematik',
+    );
+    expect(math.topicMisses.single.errorTypes, {ErrorType.attention: 6});
+    expect(math.errorTypes, isEmpty);
+    await disposeApp(tester, repo);
+  });
+
   testWidgets('taşan değer düzeltilince eski hata türleri korunur', (
     tester,
   ) async {

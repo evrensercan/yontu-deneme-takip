@@ -65,7 +65,7 @@ class TopicPriority {
 
   int get total => wrong + blank;
 
-  /// En büyük sayaçlı sebep; eşitlikte ErrorType sırası, sebep yoksa null.
+  /// Yalnızca hataların çoğunluğunu (kesin >%50) açıklayan sebep; yoksa null.
   ErrorType? get dominantErrorType {
     ErrorType? best;
     var bestCount = 0;
@@ -76,6 +76,7 @@ class TopicPriority {
         bestCount = count;
       }
     }
+    if (best == null || bestCount * 2 <= total) return null;
     return best;
   }
 }

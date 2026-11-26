@@ -151,7 +151,7 @@ class TopicMiss {
   }
 }
 
-/// Sebep toplamını [limit]e indirir: önce süre, sonra hesap, dikkat, en son bilgi düşer.
+/// Sebep toplamını [limit]e indirir: önce süre, sonra işlem, dikkat, en son bilgi düşer.
 Map<ErrorType, int> trimErrorTypes(Map<ErrorType, int> types, int limit) {
   var excess = types.values.fold(0, (sum, v) => sum + v) - limit;
   final result = <ErrorType, int>{};
@@ -241,9 +241,11 @@ class SubjectResult {
   }
 }
 
+// Sıfır ve negatif sayaçlar atılır.
 Map<ErrorType, int> _errorTypes(Map<String, dynamic> json) => Map.unmodifiable({
   for (final key in json.keys)
-    _enumValue(_errorTypeNames, key, 'errorTypes'): _int(json, key),
+    if (_int(json, key) > 0)
+      _enumValue(_errorTypeNames, key, 'errorTypes'): _int(json, key),
 });
 
 class Attempt {

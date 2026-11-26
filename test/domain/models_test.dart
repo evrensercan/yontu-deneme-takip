@@ -124,6 +124,16 @@ void main() {
     expect(back.errorTypeTotal, 3);
   });
 
+  test('JSONdaki sıfır sayaçlar okunurken atılır', () {
+    final miss = TopicMiss.fromJson({
+      'topicId': 't',
+      'wrong': 1,
+      'blank': 0,
+      'errorTypes': {'attention': 0},
+    });
+    expect(miss.errorTypes, isEmpty);
+  });
+
   test('sebepsiz konu JSONa errorTypes yazmaz ve eski JSON okunur', () {
     const miss = TopicMiss(topicId: 't', wrong: 1, blank: 0);
     expect(miss.toJson().containsKey('errorTypes'), isFalse);

@@ -127,8 +127,8 @@ const List<ErrorType> _scatterReasons = [
 ];
 
 const double _chronicShare = 0.45;
-const double _dominantShare = 0.7;
-const double _reasonShare = 0.7;
+const double _dominantShare = 0.85;
+const double _reasonShare = 0.9;
 
 List<Attempt> buildDemoAttempts({required DateTime today, int seed = 7}) =>
     _DemoBuilder(today, Random(seed)).build();
@@ -220,23 +220,28 @@ class _DemoBuilder {
     );
   }
 
-  /// Yanlış ve boşların çoğunu konulara, yanlışların çoğuna sebep dağıtır.
+  /// Yanlış ve boşların çoğunu konulara, çoğuna da sebep dağıtır.
   List<TopicMiss> _topicMisses(String subjectId, int wrong, int blank) {
     final wrongs = <String, int>{};
     final blanks = <String, int>{};
     final reasons = <String, Map<ErrorType, int>>{};
+    // Boşlar da yanlışlar gibi sebep alabilir; çoğunluk için ikisi de sayılır.
+    void addReason(String topicId) {
+      if (_random.nextDouble() >= _reasonShare) return;
+      final type = _pickReason(subjectId, topicId);
+      final counts = reasons.putIfAbsent(topicId, () => {});
+      counts[type] = (counts[type] ?? 0) + 1;
+    }
+
     for (var i = 0; i < _tagged(wrong); i++) {
       final topicId = _pickTopic(subjectId);
       wrongs[topicId] = (wrongs[topicId] ?? 0) + 1;
-      if (_random.nextDouble() < _reasonShare) {
-        final type = _pickReason(subjectId, topicId);
-        final counts = reasons.putIfAbsent(topicId, () => {});
-        counts[type] = (counts[type] ?? 0) + 1;
-      }
+      addReason(topicId);
     }
     for (var i = 0; i < _tagged(blank); i++) {
       final topicId = _pickTopic(subjectId);
       blanks[topicId] = (blanks[topicId] ?? 0) + 1;
+      addReason(topicId);
     }
     return [
       for (final topicId in _topicIds(subjectId))

@@ -243,17 +243,33 @@ void main() {
     test('öncelikli konu baskın sebebi verir', () {
       final top = rankTopicPriorities([
         uslu('a', 1, {ErrorType.attention: 2, ErrorType.time: 1}),
-        uslu('b', 2, {ErrorType.attention: 1}),
+        uslu('b', 2, {ErrorType.attention: 2}),
       ]).first;
-      expect(top.errorTypes, {ErrorType.attention: 3, ErrorType.time: 1});
+      expect(top.errorTypes, {ErrorType.attention: 4, ErrorType.time: 1});
       expect(top.dominantErrorType, ErrorType.attention);
     });
 
-    test('eşitlikte ErrorType sırasındaki ilk gelir', () {
+    test('eşitlikte baskın sebep yoktur', () {
       final top = rankTopicPriorities([
         uslu('a', 1, {ErrorType.time: 1, ErrorType.calculation: 1}),
       ]).first;
-      expect(top.dominantErrorType, ErrorType.calculation);
+      expect(top.dominantErrorType, isNull);
+    });
+
+    test('12 hatadan yalnızca 1i etiketliyse baskın sebep yoktur', () {
+      final top = rankTopicPriorities([
+        for (var i = 1; i <= 4; i++)
+          uslu('a$i', i, i == 1 ? {ErrorType.attention: 1} : const {}),
+      ]).first;
+      expect(top.total, 12);
+      expect(top.dominantErrorType, isNull);
+    });
+
+    test('kesin çoğunluktaki sebep baskındır', () {
+      final top = rankTopicPriorities([
+        uslu('a', 1, {ErrorType.time: 2, ErrorType.calculation: 1}),
+      ]).first;
+      expect(top.dominantErrorType, ErrorType.time);
     });
 
     test('sebepsiz konunun baskın sebebi yoktur', () {
