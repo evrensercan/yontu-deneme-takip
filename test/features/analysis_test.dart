@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yks_deneme_takip/catalog/catalog.dart';
 import 'package:yks_deneme_takip/data/app_repository.dart';
@@ -95,7 +96,7 @@ void main() {
   ) async {
     final repo = await openAnalysis(tester, three);
     expect(find.textContaining('Türkçe yükseliyor'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Ders performansı'), 200);
+    await scrollDown(tester, find.text('Ders performansı'), 200);
     expect(find.text('Ders performansı'), findsOneWidget);
     await disposeApp(tester, repo);
   });
@@ -127,8 +128,7 @@ void main() {
           .value,
       20,
     );
-    await tester.tap(find.text('Sayısal'));
-    await settle(tester);
+    await pickFilter(tester, 'Sayısal');
     expect(
       tester
           .widget<NetTrendChart>(find.byType(NetTrendChart))
@@ -149,8 +149,7 @@ void main() {
       tester.widget<NetTrendChart>(find.byType(NetTrendChart)).points,
       hasLength(5),
     );
-    await tester.tap(find.text('Tümü').first);
-    await settle(tester);
+    await pickFilter(tester, 'Tümü');
     expect(
       tester.widget<NetTrendChart>(find.byType(NetTrendChart)).points,
       hasLength(7),
@@ -167,12 +166,7 @@ void main() {
     ]);
     await tester.tap(find.text('AYT'));
     await settle(tester);
-    await tester.tap(find.text('Ders'));
-    await settle(tester);
-    await tester.ensureVisible(find.text('Kimya').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Kimya').first);
-    await settle(tester);
+    await tapChip(tester, 'ayt.kimya');
     final chart = tester.widget<NetTrendChart>(find.byType(NetTrendChart));
     expect(chart.target, isNull);
     expect(chart.points.map((p) => p.value), [50, 75]);
@@ -187,28 +181,18 @@ void main() {
     ]);
     await tester.tap(find.text('AYT'));
     await settle(tester);
-    await tester.tap(find.text('Ders'));
-    await settle(tester);
-    await tester.ensureVisible(find.text('Kimya').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Kimya').first);
-    await settle(tester);
+    await tapChip(tester, 'ayt.kimya');
     expect(find.byType(NetTrendChart), findsOneWidget);
-    await tester.ensureVisible(find.text('Genel').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Genel').last);
-    await settle(tester);
+    await pickFilter(tester, 'Genel');
     expect(find.byType(NetTrendChart), findsNothing);
+    expect(find.text('Son 5 sonuç · Genel'), findsOneWidget);
     await disposeApp(tester, repo);
   });
 
   testWidgets('konu işaretlenmemişse açıklama görünür', (tester) async {
     final repo = await openAnalysis(tester, three);
-    await tester.scrollUntilVisible(
-      find.textContaining('Konu işaretledikçe'),
-      300,
-    );
-    expect(find.textContaining('Konu işaretledikçe'), findsOneWidget);
+    await scrollDown(tester, find.textContaining('işaretledikçe en çok'), 300);
+    expect(find.textContaining('işaretledikçe en çok'), findsOneWidget);
     await disposeApp(tester, repo);
   });
 
@@ -218,8 +202,8 @@ void main() {
         TopicMiss(topicId: 'tyt.turkce.sozcukte-anlam', wrong: 2, blank: 0),
       ]),
     ]);
-    await tester.scrollUntilVisible(find.text('Sözcükte Anlam'), 300);
-    expect(find.text('2 hata'), findsOneWidget);
+    await scrollDown(tester, find.text('Sözcükte Anlam'), 300);
+    expect(find.text('2 fire'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
     await disposeApp(tester, repo);
   });
@@ -243,8 +227,11 @@ void main() {
         ),
       ]),
     ]);
-    await tester.scrollUntilVisible(find.text('Sözcükte Anlam'), 300);
-    expect(find.textContaining('çoğu dikkat hatası'), findsOneWidget);
+    await scrollDown(tester, find.text('Sözcükte Anlam'), 300);
+    expect(
+      find.text('Türkçe · 2 denemede · çoğu dikkat hatası'),
+      findsOneWidget,
+    );
     await disposeApp(tester, repo);
   });
 
@@ -261,8 +248,11 @@ void main() {
         ),
       ]),
     ]);
-    await tester.scrollUntilVisible(find.text('Sözcükte Anlam'), 300);
-    expect(find.textContaining('çoğu işlem hatası'), findsOneWidget);
+    await scrollDown(tester, find.text('Sözcükte Anlam'), 300);
+    expect(
+      find.text('Türkçe · 1 denemede · çoğu işlem hatası'),
+      findsOneWidget,
+    );
     expect(find.textContaining('i̇şlem'), findsNothing);
     await disposeApp(tester, repo);
   });
@@ -273,7 +263,7 @@ void main() {
         TopicMiss(topicId: 'tyt.turkce.sozcukte-anlam', wrong: 3, blank: 0),
       ]),
     ]);
-    await tester.scrollUntilVisible(find.text('Sözcükte Anlam'), 300);
+    await scrollDown(tester, find.text('Sözcükte Anlam'), 300);
     expect(find.textContaining('çoğu'), findsNothing);
     await disposeApp(tester, repo);
   });
@@ -283,9 +273,100 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final repo = await openAnalysis(tester, three);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Ders'));
-    await settle(tester);
+    await tapChip(tester, 'tyt.turkce');
     expect(tester.takeException(), isNull);
     await disposeApp(tester, repo);
   });
+
+  testWidgets('üst kısım sınav anahtarı ve çiplerden oluşur', (tester) async {
+    final handle = tester.ensureSemantics();
+    final repo = await openAnalysis(tester, three);
+    expect(find.byKey(const ValueKey('analysis-chips')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chip-genel')), findsOneWidget);
+    expect(find.bySemanticsLabel('Görünüm'), findsNothing);
+    expect(find.text('Son 5 deneme'), findsWidgets);
+    handle.dispose();
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('sınav değişince Genel çipine döner, aralık korunur', (
+    tester,
+  ) async {
+    final repo = await openAnalysis(tester, [
+      ...three,
+      aytWith('ea', '2026-11-20', Track.ea, 20),
+    ]);
+    await tapChip(tester, 'tyt.turkce');
+    await pickFilter(tester, 'Son 10');
+    expect(find.text('Son 10 sonuç'), findsWidgets);
+    await tester.tap(find.text('AYT'));
+    await settle(tester);
+    expect(find.text('Son 10 deneme · EA'), findsWidgets);
+    expect(find.byType(NetTrendChart), findsOneWidget);
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('fire kartı konuları yakınlığa değil fireye göre sıralar', (
+    tester,
+  ) async {
+    final repo = await openAnalysis(tester, [
+      tytWith('a', '2026-11-01', 20, const [
+        TopicMiss(topicId: 'tyt.turkce.sozcukte-anlam', wrong: 4, blank: 0),
+      ]),
+      tytWith('b', '2026-11-08', 20, const [
+        TopicMiss(topicId: 'tyt.turkce.cumlede-anlam', wrong: 2, blank: 0),
+      ]),
+    ]);
+    await scrollDown(tester, find.text('Cümlede Anlam'), 300);
+    expect(
+      tester.getTopLeft(find.text('Sözcükte Anlam')).dy,
+      lessThan(tester.getTopLeft(find.text('Cümlede Anlam')).dy),
+    );
+    await disposeApp(tester, repo);
+  });
 }
+
+Future<void> tapChip(WidgetTester tester, String subjectId) async {
+  final chip = find.byKey(ValueKey('chip-$subjectId'));
+  await tester.scrollUntilVisible(
+    chip,
+    100,
+    scrollable: find.descendant(
+      of: find.byKey(const ValueKey('analysis-chips')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.tap(chip);
+  await settle(tester);
+  // scrollUntilVisible dikey listeyi de kaydırır; başlığa geri dönülür.
+  await tester.drag(_vertical, const Offset(0, 800));
+  await settle(tester);
+}
+
+final Finder _vertical = find
+    .byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    )
+    .first;
+
+/// Filtre alt sayfasını açıp bir seçeneğe dokunur ve sayfayı kapatır.
+Future<void> pickFilter(WidgetTester tester, String option) async {
+  await tester.tap(find.byTooltip('Filtrele'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(option).last);
+  await tester.pumpAndSettle();
+  await tester.tapAt(const Offset(20, 20));
+  await settle(tester);
+}
+
+/// Sayfanın dikey listesinde kaydırır (yatay çip sırası da kaydırılabilir).
+Future<void> scrollDown(WidgetTester tester, Finder finder, double delta) =>
+    tester.scrollUntilVisible(
+      finder,
+      delta,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );

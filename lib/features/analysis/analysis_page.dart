@@ -7,7 +7,6 @@ import '../../catalog/catalog.dart';
 import '../../data/app_repository.dart';
 import '../../design/components/app_button.dart';
 import '../../design/components/app_card.dart';
-import '../../design/components/app_progress_bar.dart';
 import '../../design/components/app_segmented_control.dart';
 import '../../design/components/delta_badge.dart';
 import '../../design/components/empty_state_view.dart';
@@ -17,9 +16,10 @@ import '../../domain/error_types.dart';
 import '../../domain/models.dart';
 import '../../domain/publishers.dart';
 import '../../shared/format.dart';
+import 'analysis_filters.dart';
+import 'fire_ranking_card.dart';
 import 'net_trend_chart.dart';
 import 'subject_stat_card.dart' show SubjectStatCard, roundTwo;
-import 'topic_priority_list.dart';
 
 class AnalysisPage extends StatefulWidget {
   const AnalysisPage({super.key});
@@ -33,12 +33,16 @@ class _AnalysisPageState extends State<AnalysisPage> {
       .read<AppRepository>()
       .watchAttempts();
   ExamType _exam = ExamType.tyt;
-  bool _subjectView = false;
   AnalysisWindow _window = AnalysisWindow.last5;
   Track? _track;
   Track? _profileTrackSeen;
+
+  /// null = Genel görünüm; dolu = o dersin görünümü.
   String? _subjectId;
   SubjectSource _source = SubjectSource.all;
+
+  List<SubjectDef> get _subjects =>
+      getExam(_exam).tests.expand((test) => test.subjects).toList();
 
   @override
   Widget build(BuildContext context) {
@@ -69,24 +73,24 @@ class _AnalysisPageState extends State<AnalysisPage> {
           _track = null;
         }
         final track = _track ?? profileTrack;
+        // Seçili ders bu sınavda yoksa Genel'e dönülür.
+        final subjectId = _subjects.any((s) => s.id == _subjectId)
+            ? _subjectId
+            : null;
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            Text(
-              'Analiz',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: AppSpacing.md),
+            _header(),
+            const SizedBox(height: AppSpacing.sm),
             if (all.isEmpty)
               _empty('Analiz için deneme ekle', withAction: true)
             else ...[
-              ..._filters(track),
-              const SizedBox(height: AppSpacing.md),
-              ...(_subjectView
-                  ? _subjectContent(all)
-                  : _generalContent(all, track)),
+              _chips(subjectId),
+              _filterRow(subjectId, track),
+              const SizedBox(height: AppSpacing.sm),
+              ...(subjectId == null
+                  ? _generalContent(all, track)
+                  : _subjectContent(all, subjectId)),
             ],
           ],
         );
@@ -111,54 +115,101 @@ class _AnalysisPageState extends State<AnalysisPage> {
     ),
   );
 
-  List<Widget> _filters(Track track) => [
-    AppSegmentedControl<ExamType>(
-      label: 'Sınav',
-      options: const [
-        SegmentOption(ExamType.tyt, 'TYT'),
-        SegmentOption(ExamType.ayt, 'AYT'),
-      ],
-      value: _exam,
-      onChanged: (value) => setState(() {
-        _exam = value;
-        _subjectId = null;
-      }),
-    ),
-    const SizedBox(height: AppSpacing.sm),
-    AppSegmentedControl<bool>(
-      label: 'Görünüm',
-      options: const [
-        SegmentOption(false, 'Genel'),
-        SegmentOption(true, 'Ders'),
-      ],
-      value: _subjectView,
-      onChanged: (value) => setState(() => _subjectView = value),
-    ),
-    const SizedBox(height: AppSpacing.sm),
-    AppSegmentedControl<AnalysisWindow>(
-      label: 'Aralık',
-      options: const [
-        SegmentOption(AnalysisWindow.last5, 'Son 5'),
-        SegmentOption(AnalysisWindow.last10, 'Son 10'),
-        SegmentOption(AnalysisWindow.all, 'Tümü'),
-      ],
-      value: _window,
-      onChanged: (value) => setState(() => _window = value),
-    ),
-    if (!_subjectView && _exam == ExamType.ayt) ...[
-      const SizedBox(height: AppSpacing.sm),
-      AppSegmentedControl<Track>(
-        label: 'Alan',
+  Widget _header() => Row(
+    children: [
+      Expanded(
+        child: Text(
+          'Analiz',
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ),
+      AppSegmentedControl<ExamType>(
+        label: 'Sınav',
+        expand: false,
         options: const [
-          SegmentOption(Track.say, 'Sayısal'),
-          SegmentOption(Track.ea, 'EA'),
-          SegmentOption(Track.soz, 'Sözel'),
+          SegmentOption(ExamType.tyt, 'TYT'),
+          SegmentOption(ExamType.ayt, 'AYT'),
         ],
-        value: track,
-        onChanged: (value) => setState(() => _track = value),
+        value: _exam,
+        onChanged: (value) => setState(() {
+          _exam = value;
+          _subjectId = null;
+        }),
       ),
     ],
-  ];
+  );
+
+  // Çip sayısı az; hepsi kurulur ki ekran dışındakiler de erişilebilir olsun.
+  Widget _chips(String? subjectId) => SingleChildScrollView(
+    key: const ValueKey('analysis-chips'),
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        _chip('genel', 'Genel', subjectId == null, null),
+        for (final subject in _subjects)
+          _chip(subject.id, subject.name, subject.id == subjectId, subject.id),
+      ],
+    ),
+  );
+
+  Widget _chip(String key, String label, bool selected, String? value) =>
+      Padding(
+        padding: const EdgeInsets.only(right: AppSpacing.sm),
+        child: ChoiceChip(
+          key: ValueKey('chip-$key'),
+          label: Text(label),
+          selected: selected,
+          showCheckmark: false,
+          selectedColor: AppColors.primary,
+          backgroundColor: AppColors.surface,
+          side: BorderSide(
+            color: selected ? AppColors.primary : AppColors.line,
+          ),
+          labelStyle: TextStyle(
+            color: selected ? AppColors.onPrimary : AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
+          shape: const StadiumBorder(),
+          onSelected: (_) => setState(() => _subjectId = value),
+        ),
+      );
+
+  String _summary(String? subjectId, Track track) => analysisFilterSummary(
+    subjectView: subjectId != null,
+    window: _window,
+    source: _source,
+    aytTrack: subjectId == null && _exam == ExamType.ayt ? track : null,
+  );
+
+  Widget _filterRow(String? subjectId, Track track) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          _summary(subjectId, track),
+          style: const TextStyle(color: AppColors.inkMuted),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Filtrele',
+        icon: const Icon(Icons.tune_rounded),
+        onPressed: () => showAnalysisFilterSheet(
+          context,
+          window: _window,
+          onWindow: (value) => setState(() => _window = value),
+          source: subjectId != null ? _source : null,
+          onSource: subjectId != null
+              ? (value) => setState(() => _source = value)
+              : null,
+          track: subjectId == null && _exam == ExamType.ayt ? track : null,
+          onTrack: subjectId == null && _exam == ExamType.ayt
+              ? (value) => setState(() => _track = value)
+              : null,
+        ),
+      ),
+    ],
+  );
 
   List<Widget> _generalContent(List<Attempt> all, Track track) {
     final attempts = selectAttempts(
@@ -192,49 +243,19 @@ class _AnalysisPageState extends State<AnalysisPage> {
           ],
         ),
       ),
+      const SizedBox(height: AppSpacing.md),
+      FireRankingCard(
+        topics: rankTopicsByFire(attempts),
+        shares: buildErrorTypeShares(attempts),
+        scope: _summary(null, track),
+      ),
       const SizedBox(height: AppSpacing.lg),
       _title('Ders performansı'),
       for (final stat in stats) ...[
         SubjectStatCard(stat: stat),
         const SizedBox(height: AppSpacing.sm),
       ],
-      const SizedBox(height: AppSpacing.md),
-      _title('Öncelikli konular'),
-      TopicPriorityList(topics: rankTopicPriorities(attempts)),
-      ..._errorTypeSection(buildErrorTypeShares(attempts)),
       ..._publisherSection(all, track),
-    ];
-  }
-
-  List<Widget> _errorTypeSection(List<ErrorTypeShare> shares) {
-    if (shares.isEmpty) return const [];
-    return [
-      const SizedBox(height: AppSpacing.lg),
-      _title('Hata türleri'),
-      AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.sm,
-          children: [
-            for (final share in shares) ...[
-              Text(
-                '${errorTypeName(share.type)} · %${(share.share * 100).round()}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              AppProgressBar(
-                value: share.share,
-                max: 1,
-                label: '${errorTypeName(share.type)} payı',
-                color: AppColors.ink,
-              ),
-            ],
-            Text(
-              errorTypeAdvice(shares.first.type),
-              style: const TextStyle(fontSize: 14, color: AppColors.inkMuted),
-            ),
-          ],
-        ),
-      ),
     ];
   }
 
@@ -297,13 +318,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
     ),
   );
 
-  List<Widget> _subjectContent(List<Attempt> all) {
-    final subjects = getExam(
-      _exam,
-    ).tests.expand((test) => test.subjects).toList();
-    final subjectId = subjects.any((s) => s.id == _subjectId)
-        ? _subjectId!
-        : subjects.first.id;
+  List<Widget> _subjectContent(List<Attempt> all, String subjectId) {
     final entries = selectSubjectEntries(
       attempts: all,
       subjectId: subjectId,
@@ -311,33 +326,6 @@ class _AnalysisPageState extends State<AnalysisPage> {
       window: _window,
     );
     return [
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.xs,
-        children: [
-          for (final subject in subjects)
-            ChoiceChip(
-              label: Text(subject.name),
-              selected: subject.id == subjectId,
-              selectedColor: AppColors.primarySoft,
-              backgroundColor: AppColors.surface,
-              side: const BorderSide(color: AppColors.line),
-              onSelected: (_) => setState(() => _subjectId = subject.id),
-            ),
-        ],
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      AppSegmentedControl<SubjectSource>(
-        label: 'Kaynak',
-        options: const [
-          SegmentOption(SubjectSource.all, 'Hepsi'),
-          SegmentOption(SubjectSource.general, 'Genel'),
-          SegmentOption(SubjectSource.branch, 'Branş'),
-        ],
-        value: _source,
-        onChanged: (value) => setState(() => _source = value),
-      ),
-      const SizedBox(height: AppSpacing.md),
       if (entries.isEmpty)
         _empty('${getSubjectName(subjectId)} sonucu yok')
       else
@@ -408,11 +396,16 @@ class _AnalysisPageState extends State<AnalysisPage> {
           ],
         ),
       ),
-      const SizedBox(height: AppSpacing.lg),
-      _title('Öncelikli konular'),
-      TopicPriorityList(topics: rankSubjectTopics(attempts, subjectId)),
-      ..._errorTypeSection(
-        buildErrorTypeShares(attempts, subjectId: subjectId),
+      const SizedBox(height: AppSpacing.md),
+      FireRankingCard(
+        topics: rankTopicsByFire(attempts, subjectId: subjectId),
+        shares: buildErrorTypeShares(attempts, subjectId: subjectId),
+        scope: analysisFilterSummary(
+          subjectView: true,
+          window: _window,
+          source: _source,
+        ),
+        showSubject: false,
       ),
     ];
   }
