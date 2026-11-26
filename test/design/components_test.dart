@@ -145,6 +145,12 @@ void main() {
             .first,
       );
       expect(material.color, AppColors.surface);
+      // Seçim yalnız açık zeminle değil, petrol kenar ve yazıyla da belli olur.
+      expect((material.shape! as StadiumBorder).side.color, AppColors.primary);
+      expect(
+        tester.widget<Text>(find.text('TYT')).style!.color,
+        AppColors.primary,
+      );
       final tap = find.ancestor(
         of: find.text('AYT'),
         matching: find.byType(InkWell),

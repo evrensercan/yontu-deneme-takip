@@ -4,6 +4,7 @@ import 'package:yks_deneme_takip/domain/analytics.dart';
 import 'package:yks_deneme_takip/domain/error_types.dart';
 import 'package:yks_deneme_takip/domain/models.dart';
 import 'package:yks_deneme_takip/design/theme.dart';
+import 'package:yks_deneme_takip/design/tokens.dart';
 import 'package:yks_deneme_takip/features/analysis/fire_ranking_card.dart';
 
 TopicPriority topic(
@@ -81,7 +82,8 @@ void main() {
     await pumpCard(tester, topics: [uslu]);
     expect(
       find.bySemanticsLabel(
-        'Üslü Sayılar, 14 fire, bilgi 2, dikkat 10, işlem 1, sebepsiz 1',
+        'Üslü Sayılar, 14 fire, bilgi 2, dikkat 10, işlem 1, sebepsiz 1. '
+        'Matematik · 3 denemede · çoğu dikkat hatası',
       ),
       findsOneWidget,
     );
@@ -92,6 +94,16 @@ void main() {
     await pumpCard(tester, topics: [topic('Kümeler', wrong: 3)]);
     expect(find.text('Sebepsiz'), findsNothing);
     expect(find.textContaining('%'), findsNothing);
+  });
+
+  testWidgets('sebepsiz fire okunur bir renkle çizilir', (tester) async {
+    await pumpCard(tester, topics: [topic('Kümeler', wrong: 3)]);
+    final colors = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((d) => (d.decoration as BoxDecoration?)?.color)
+        .toSet();
+    expect(colors, contains(FireRankingCard.untaggedColor));
+    expect(FireRankingCard.untaggedColor, AppColors.inkMuted);
   });
 
   testWidgets('boş listede yönlendirme metni görünür', (tester) async {

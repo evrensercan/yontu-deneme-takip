@@ -28,7 +28,7 @@ class FireRankingCard extends StatelessWidget {
     ErrorType.calculation: AppColors.down,
     ErrorType.time: AppColors.onDarkMuted,
   };
-  static const Color untaggedColor = AppColors.line;
+  static const Color untaggedColor = AppColors.inkMuted;
 
   static const Map<ErrorType, String> _shortNames = {
     ErrorType.knowledge: 'Bilgi',
@@ -91,7 +91,7 @@ class FireRankingCard extends StatelessWidget {
     final parts = _parts(topic);
     return Semantics(
       container: true,
-      label: _semanticLabel(topic, parts),
+      label: '${_semanticLabel(topic, parts)}. ${_subtitle(topic)}',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

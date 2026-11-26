@@ -85,7 +85,11 @@ class AppSegmentedControl<T> extends StatelessWidget {
             widthFactor: 1,
             child: Material(
               color: selected ? AppColors.surface : Colors.transparent,
-              borderRadius: _pill,
+              shape: StadiumBorder(
+                side: selected
+                    ? const BorderSide(color: AppColors.primary)
+                    : BorderSide.none,
+              ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: _trackHeight - 2 * _inset,
@@ -102,7 +106,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppColors.ink,
+                        color: selected ? AppColors.primary : AppColors.ink,
                         fontSize: 15,
                         fontWeight: selected
                             ? FontWeight.w700
