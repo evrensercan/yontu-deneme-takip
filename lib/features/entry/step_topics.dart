@@ -11,7 +11,7 @@ import '../../domain/net.dart';
 import '../../domain/validation.dart';
 import 'attempt_draft_controller.dart';
 
-enum _MissMode { wrong, blank, errorType }
+enum _MissMode { wrong, blank }
 
 class StepTopics extends StatefulWidget {
   const StepTopics({super.key, required this.controller});
@@ -67,41 +67,36 @@ class _StepTopicsState extends State<StepTopics> {
     });
   }
 
-  int _blank(SubjectResult r) {
-    final blank = calcBlank(r.questionCount, r.correct, r.wrong);
-    return blank < 0 ? 0 : blank;
-  }
-
-  void _changeType(SubjectResult result, ErrorType type, int delta) {
+  void _changeReason(
+    SubjectResult result,
+    String topicId,
+    ErrorType type,
+    int delta,
+  ) {
     widget.controller.updateResult(result.subjectId, (r) {
-      final next = Map<ErrorType, int>.of(r.errorTypes);
-      final value = (next[type] ?? 0) + delta;
-      if (value <= 0) {
-        next.remove(type);
-      } else {
-        next[type] = value;
-      }
-      return r.copyWith(errorTypes: next);
+      final misses = [
+        for (final m in r.topicMisses)
+          if (m.topicId == topicId)
+            m.copyWith(
+              errorTypes: {
+                ...m.errorTypes,
+                type: (m.errorTypes[type] ?? 0) + delta,
+              },
+            )
+          else
+            m,
+      ];
+      return r.copyWith(topicMisses: misses);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final attempt = widget.controller.attempt;
-    final typeMode = _mode == _MissMode.errorType;
-    final visible = typeMode
-        ? attempt.results
-              // Hiç girilmemiş dersin tamamı boş görünür, o yüzden gizlenir.
-              .where(
-                (r) =>
-                    (r.correct + r.wrong > 0 && r.wrong + _blank(r) > 0) ||
-                    r.errorTypeTotal > 0,
-              )
-              .toList()
-        : attempt.results
-              .where((r) => _limit(r) > 0 || _used(r) > 0)
-              .where((r) => getSubject(r.subjectId) != null || _used(r) > 0)
-              .toList();
+    final visible = attempt.results
+        .where((r) => _limit(r) > 0 || _used(r) > 0)
+        .where((r) => getSubject(r.subjectId) != null || _used(r) > 0)
+        .toList();
     final over = <String>{
       for (final issue in validateAttempt(attempt))
         if (issue.code == IssueCode.topicWrongOver)
@@ -110,9 +105,14 @@ class _StepTopicsState extends State<StepTopics> {
         else if (issue.code == IssueCode.topicBlankOver)
           '${getSubjectName(issue.subjectId)}: işaretli boşlar boş soru '
               'sayısını aşıyor, Boş sekmesinden azalt'
+        else if (issue.code == IssueCode.errorTypesOver &&
+            issue.topicId != null)
+          '${getSubjectName(issue.subjectId)}: '
+              '${getTopicName(issue.topicId!)} sebepleri yanlış ve boş '
+              'toplamını aşıyor'
         else if (issue.code == IssueCode.errorTypesOver)
           '${getSubjectName(issue.subjectId)}: hata türleri yanlış ve boş '
-              'toplamını aşıyor, Hata türü sekmesinden azalt',
+              'toplamını aşıyor',
     };
 
     return ListView(
@@ -140,24 +140,15 @@ class _StepTopicsState extends State<StepTopics> {
           options: const [
             SegmentOption(_MissMode.wrong, 'Yanlış'),
             SegmentOption(_MissMode.blank, 'Boş'),
-            SegmentOption(_MissMode.errorType, 'Hata türü'),
           ],
           value: _mode,
           onChanged: (value) => setState(() => _mode = value),
         ),
         const SizedBox(height: AppSpacing.md),
-        if (typeMode) ...[
-          const Text(
-            'Yanlış ve boşlarının nedenini işaretle: bilgi mi, dikkat mi, '
-            'işlem mi, süre mi?',
-            style: TextStyle(color: AppColors.inkMuted),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
         if (visible.isEmpty)
           const AppCard(child: Text('Bu türde işaretlenecek soru yok.')),
         for (final result in visible) ...[
-          typeMode ? _typeCard(result) : _subjectCard(result),
+          _subjectCard(result),
           const SizedBox(height: AppSpacing.md),
         ],
       ],
@@ -232,53 +223,71 @@ class _StepTopicsState extends State<StepTopics> {
                   ],
                 ),
               ),
+          if (result.topicMisses.isNotEmpty) _reasons(result),
         ],
       ),
     );
   }
 
-  Widget _typeCard(SubjectResult result) {
-    final limit = result.wrong + _blank(result);
-    final used = result.errorTypeTotal;
-    return AppCard(
-      key: ValueKey('${result.subjectId}-types'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sm,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  getSubjectName(result.subjectId),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+  Widget _reasons(SubjectResult result) {
+    return Column(
+      key: ValueKey('${result.subjectId}-reasons'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.md,
+      children: [
+        const Divider(height: AppSpacing.sm, color: AppColors.line),
+        const Text(
+          'Sebepler',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        const Text(
+          'İsteğe bağlı: her konunun hatası bilgiden mi, dikkatten mi, '
+          'işlemden mi, süreden mi?',
+          style: TextStyle(color: AppColors.inkMuted),
+        ),
+        for (final miss in result.topicMisses) _reasonRow(result, miss),
+      ],
+    );
+  }
+
+  Widget _reasonRow(SubjectResult result, TopicMiss miss) {
+    final limit = miss.wrong + miss.blank;
+    final used = miss.errorTypeTotal;
+    return Column(
+      key: ValueKey('${result.subjectId}-${miss.topicId}-reason'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                getTopicName(miss.topicId),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              Text(
-                '$used / $limit',
-                style: const TextStyle(color: AppColors.inkMuted),
+            ),
+            Text(
+              '$used / $limit',
+              style: const TextStyle(color: AppColors.inkMuted),
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final type in ErrorType.values)
+              TopicCounterChip(
+                label: errorTypeName(type),
+                count: miss.errorTypes[type] ?? 0,
+                atLimit: used >= limit,
+                onIncrement: () => _changeReason(result, miss.topicId, type, 1),
+                onDecrement: () =>
+                    _changeReason(result, miss.topicId, type, -1),
               ),
-            ],
-          ),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final type in ErrorType.values)
-                TopicCounterChip(
-                  label: errorTypeName(type),
-                  count: result.errorTypes[type] ?? 0,
-                  atLimit: used >= limit,
-                  onIncrement: () => _changeType(result, type, 1),
-                  onDecrement: () => _changeType(result, type, -1),
-                ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 

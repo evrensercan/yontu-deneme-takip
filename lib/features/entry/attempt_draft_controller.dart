@@ -7,6 +7,7 @@ import '../../catalog/catalog.dart';
 import '../../data/app_repository.dart';
 import '../../domain/attempt_factory.dart';
 import '../../domain/models.dart';
+import '../../domain/net.dart';
 import '../../domain/publishers.dart';
 import '../../shared/dates.dart';
 
@@ -144,10 +145,20 @@ class AttemptDraftController extends ChangeNotifier {
     (attempt) => attempt.copyWith(
       results: [
         for (final result in attempt.results)
-          result.subjectId == subjectId ? change(result) : result,
+          result.subjectId == subjectId
+              ? _trimLegacyTypes(change(result))
+              : result,
       ],
     ),
   );
+
+  /// Eski ders düzeyi hata türleri artık düzenlenemediği için yeni sınıra kırpılır.
+  SubjectResult _trimLegacyTypes(SubjectResult r) {
+    if (r.errorTypes.isEmpty) return r;
+    final blank = calcBlank(r.questionCount, r.correct, r.wrong);
+    final limit = r.wrong + (blank < 0 ? 0 : blank);
+    return r.copyWith(errorTypes: trimErrorTypes(r.errorTypes, limit));
+  }
 
   void setStep(int step) {
     _apply(_draft!.copyWith(step: step));

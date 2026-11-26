@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yks_deneme_takip/catalog/catalog.dart';
 import 'package:yks_deneme_takip/data/app_repository.dart';
+import 'package:yks_deneme_takip/design/components/topic_counter_chip.dart';
 import 'package:yks_deneme_takip/domain/models.dart';
 
 import '../data/data_fixtures.dart';
@@ -166,7 +167,7 @@ void main() {
     await tapButton(tester, 'Devam');
     await enter(tester, 'tyt.turkce', 30, 2);
     await tapButton(tester, 'Devam');
-    final chip = find.text('Sözcükte Anlam');
+    final chip = find.widgetWithText(TopicCounterChip, 'Sözcükte Anlam');
     await tester.tap(chip);
     await tester.pump();
     await tester.tap(chip);

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yks_deneme_takip/catalog/catalog.dart';
 import 'package:yks_deneme_takip/data/app_repository.dart';
+import 'package:yks_deneme_takip/design/components/topic_counter_chip.dart';
 import 'package:yks_deneme_takip/domain/models.dart';
 
 import '../data/data_fixtures.dart';
@@ -19,40 +21,115 @@ Future<AppRepository> open(WidgetTester tester, List<Attempt> attempts) async {
   return repo;
 }
 
-Finder inTypes(String subject, Finder finder) => find.descendant(
-  of: find.byKey(ValueKey('$subject-types')),
-  matching: finder,
+final topic = getSubject('tyt.matematik')!.topicGroups.first.topics.first;
+final rowKey = ValueKey('tyt.matematik-${topic.id}-reason');
+
+Finder topicChip() => find.widgetWithText(TopicCounterChip, topic.name);
+
+Finder reasonChip(String label) => find.descendant(
+  of: find.byKey(rowKey),
+  matching: find.widgetWithText(TopicCounterChip, label),
 );
 
+int reasonCount(WidgetTester tester, String label) =>
+    tester.widget<TopicCounterChip>(reasonChip(label)).count;
+
+Future<void> toTopics(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Deneme ekle'));
+  await settle(tester);
+  await tapButton(tester, 'Devam');
+  await tester.enterText(fieldIn('tyt.matematik-correct'), '30');
+  await tester.enterText(fieldIn('tyt.matematik-wrong'), '2');
+  await tester.pump();
+  await tapButton(tester, 'Devam');
+}
+
+Future<void> tapReason(WidgetTester tester, String label) async {
+  await tester.ensureVisible(reasonChip(label));
+  await tester.pumpAndSettle();
+  await tester.tap(reasonChip(label));
+  await tester.pump();
+}
+
+Future<void> markTopicTwice(WidgetTester tester) async {
+  await tester.tap(topicChip());
+  await tester.pump();
+  await tester.tap(topicChip());
+  await tester.pump();
+}
+
 void main() {
-  testWidgets('hata türü işaretlenip kaydedilir', (tester) async {
+  testWidgets('konu işaretlenince sebep satırı çıkar ve kaydedilir', (
+    tester,
+  ) async {
     final repo = await open(tester, const []);
-    await tester.tap(find.byTooltip('Deneme ekle'));
-    await settle(tester);
-    await tapButton(tester, 'Devam');
-    await tester.enterText(fieldIn('tyt.matematik-correct'), '30');
-    await tester.enterText(fieldIn('tyt.matematik-wrong'), '2');
-    await tester.pump();
-    await tapButton(tester, 'Devam');
-    await tester.tap(find.text('Hata türü'));
-    await settle(tester);
-    // 2 yanlış + 8 boş = 10 sınır.
-    expect(inTypes('tyt.matematik', find.text('0 / 10')), findsOneWidget);
-    await tester.tap(inTypes('tyt.matematik', find.text('İşlem hatası')));
-    await tester.pump();
-    await tester.tap(inTypes('tyt.matematik', find.text('İşlem hatası')));
-    await tester.pump();
-    expect(inTypes('tyt.matematik', find.text('2 / 10')), findsOneWidget);
+    await toTopics(tester);
+    expect(find.byKey(const ValueKey('tyt.matematik-reasons')), findsNothing);
+    await markTopicTwice(tester);
+    expect(find.byKey(const ValueKey('tyt.matematik-reasons')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(rowKey), matching: find.text('0 / 2')),
+      findsOneWidget,
+    );
+    await tapReason(tester, 'Dikkat hatası');
+    await tapReason(tester, 'Dikkat hatası');
+    expect(
+      find.descendant(of: find.byKey(rowKey), matching: find.text('2 / 2')),
+      findsOneWidget,
+    );
+    // Sınırda diğer sebep artmaz.
+    await tapReason(tester, 'Bilgi eksiği');
+    expect(reasonCount(tester, 'Bilgi eksiği'), 0);
     await tapButton(tester, 'Kaydet');
     final saved = (await tester.runAsync(repo.listAttempts))!.single;
-    final math = saved.results.firstWhere(
-      (r) => r.subjectId == 'tyt.matematik',
-    );
-    expect(math.errorTypes, {ErrorType.calculation: 2});
+    final miss = saved.results
+        .firstWhere((r) => r.subjectId == 'tyt.matematik')
+        .topicMisses
+        .single;
+    expect(miss.errorTypes, {ErrorType.attention: 2});
     await disposeApp(tester, repo);
   });
 
-  testWidgets('netler düşünce aşan hata türü kaydı engeller', (tester) async {
+  testWidgets('Hata türü sekmesi yoktur, sebepler Boş sekmesinde de görünür', (
+    tester,
+  ) async {
+    final repo = await open(tester, const []);
+    await toTopics(tester);
+    expect(find.text('Hata türü'), findsNothing);
+    await tester.tap(topicChip());
+    await tester.pump();
+    await tester.tap(find.text('Boş'));
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('tyt.matematik-reasons')),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.byKey(const ValueKey('tyt.matematik-reasons')), findsOneWidget);
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('konu azaltılınca sebep kırpılır', (tester) async {
+    final repo = await open(tester, const []);
+    await toTopics(tester);
+    await markTopicTwice(tester);
+    await tapReason(tester, 'Dikkat hatası');
+    await tapReason(tester, 'Süre yetmedi');
+    await tester.ensureVisible(find.byTooltip('${topic.name} azalt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('${topic.name} azalt'));
+    await tester.pump();
+    expect(reasonCount(tester, 'Süre yetmedi'), 0);
+    expect(reasonCount(tester, 'Dikkat hatası'), 1);
+    await tester.tap(find.byTooltip('${topic.name} azalt'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('tyt.matematik-reasons')), findsNothing);
+    await disposeApp(tester, repo);
+  });
+
+  testWidgets('netler düşünce eski ders düzeyi hata türleri kırpılır', (
+    tester,
+  ) async {
     final repo = await open(tester, [
       tagged('a', correct: 34, wrong: 6, types: const {ErrorType.knowledge: 6}),
     ]);
@@ -62,13 +139,19 @@ void main() {
     await settle(tester);
     await tapButton(tester, 'Düzenle');
     await tapButton(tester, 'Devam');
-    // 38 doğru, 2 yanlış → 0 boş, sınır 2; işaretli 6 tür aşar.
+    // 38 doğru, 2 yanlış → 0 boş, sınır 2; eski 6 tür 2'ye iner.
     await tester.enterText(fieldIn('tyt.matematik-correct'), '38');
     await tester.enterText(fieldIn('tyt.matematik-wrong'), '2');
     await tester.pump();
     await tapButton(tester, 'Devam');
-    expect(find.textContaining('hata türleri yanlış ve boş'), findsOneWidget);
-    expect(filledButton(tester, 'Kaydet').onPressed, isNull);
+    expect(find.textContaining('hata türleri yanlış ve boş'), findsNothing);
+    expect(filledButton(tester, 'Kaydet').onPressed, isNotNull);
+    await tapButton(tester, 'Kaydet');
+    final saved = (await tester.runAsync(repo.listAttempts))!.single;
+    final math = saved.results.firstWhere(
+      (r) => r.subjectId == 'tyt.matematik',
+    );
+    expect(math.errorTypes, {ErrorType.knowledge: 2});
     await disposeApp(tester, repo);
   });
 
