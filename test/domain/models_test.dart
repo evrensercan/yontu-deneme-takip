@@ -111,4 +111,50 @@ void main() {
     ).toJson()..['step'] = 4;
     expect(() => AttemptDraft.fromJson(json), throwsFormatException);
   });
+
+  test('konu sebepleri JSON gidiş dönüşünde korunur', () {
+    const miss = TopicMiss(
+      topicId: 'tyt.mat.uslu',
+      wrong: 2,
+      blank: 1,
+      errorTypes: {ErrorType.attention: 2, ErrorType.time: 1},
+    );
+    final back = TopicMiss.fromJson(miss.toJson());
+    expect(back.errorTypes, {ErrorType.attention: 2, ErrorType.time: 1});
+    expect(back.errorTypeTotal, 3);
+  });
+
+  test('sebepsiz konu JSONa errorTypes yazmaz ve eski JSON okunur', () {
+    const miss = TopicMiss(topicId: 't', wrong: 1, blank: 0);
+    expect(miss.toJson().containsKey('errorTypes'), isFalse);
+    expect(
+      TopicMiss.fromJson({'topicId': 't', 'wrong': 1, 'blank': 0}).errorTypes,
+      isEmpty,
+    );
+  });
+
+  test('trimErrorTypes önce süre, en son bilgi düşer', () {
+    expect(
+      trimErrorTypes({
+        ErrorType.knowledge: 1,
+        ErrorType.attention: 1,
+        ErrorType.calculation: 1,
+        ErrorType.time: 1,
+      }, 2),
+      {ErrorType.knowledge: 1, ErrorType.attention: 1},
+    );
+    expect(trimErrorTypes({ErrorType.attention: 3}, 5), {
+      ErrorType.attention: 3,
+    });
+  });
+
+  test('copyWith yanlış azalınca sebepleri kırpar', () {
+    const miss = TopicMiss(
+      topicId: 't',
+      wrong: 2,
+      blank: 0,
+      errorTypes: {ErrorType.attention: 1, ErrorType.time: 1},
+    );
+    expect(miss.copyWith(wrong: 1).errorTypes, {ErrorType.attention: 1});
+  });
 }

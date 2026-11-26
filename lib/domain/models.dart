@@ -96,29 +96,78 @@ class TopicMiss {
     required this.topicId,
     required this.wrong,
     required this.blank,
+    this.errorTypes = const {},
   });
 
   factory TopicMiss.fromJson(Map<String, dynamic> json) => TopicMiss(
     topicId: _string(json, 'topicId'),
     wrong: _int(json, 'wrong'),
     blank: _int(json, 'blank'),
+    errorTypes: json['errorTypes'] == null
+        ? const {}
+        : _errorTypes(_map(json, 'errorTypes')),
   );
 
   final String topicId;
   final int wrong;
   final int blank;
 
-  TopicMiss copyWith({int? wrong, int? blank}) => TopicMiss(
-    topicId: topicId,
-    wrong: wrong ?? this.wrong,
-    blank: blank ?? this.blank,
-  );
+  /// Konu bazlı hata sebebi sayaçları. Toplamı yanlış + boşu aşamaz.
+  final Map<ErrorType, int> errorTypes;
 
-  Map<String, dynamic> toJson() => {
-    'topicId': topicId,
-    'wrong': wrong,
-    'blank': blank,
-  };
+  int get errorTypeTotal => errorTypes.values.fold(0, (sum, v) => sum + v);
+
+  /// Yanlış/boş değişince sebepler yeni toplama kırpılır.
+  TopicMiss copyWith({
+    int? wrong,
+    int? blank,
+    Map<ErrorType, int>? errorTypes,
+  }) {
+    final newWrong = wrong ?? this.wrong;
+    final newBlank = blank ?? this.blank;
+    return TopicMiss(
+      topicId: topicId,
+      wrong: newWrong,
+      blank: newBlank,
+      errorTypes: trimErrorTypes(
+        errorTypes ?? this.errorTypes,
+        newWrong + newBlank,
+      ),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final types = {
+      for (final type in ErrorType.values)
+        if ((errorTypes[type] ?? 0) != 0)
+          _errorTypeNames[type]!: errorTypes[type],
+    };
+    return {
+      'topicId': topicId,
+      'wrong': wrong,
+      'blank': blank,
+      if (types.isNotEmpty) 'errorTypes': types,
+    };
+  }
+}
+
+/// Sebep toplamını [limit]e indirir: önce süre, sonra hesap, dikkat, en son bilgi düşer.
+Map<ErrorType, int> trimErrorTypes(Map<ErrorType, int> types, int limit) {
+  var excess = types.values.fold(0, (sum, v) => sum + v) - limit;
+  final result = <ErrorType, int>{};
+  for (final type in ErrorType.values.reversed) {
+    var count = types[type] ?? 0;
+    if (excess > 0 && count > 0) {
+      final cut = count < excess ? count : excess;
+      count -= cut;
+      excess -= cut;
+    }
+    if (count > 0) result[type] = count;
+  }
+  return Map.unmodifiable({
+    for (final type in ErrorType.values)
+      if (result.containsKey(type)) type: result[type]!,
+  });
 }
 
 class SubjectResult {
