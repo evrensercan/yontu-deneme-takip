@@ -5,11 +5,14 @@ import 'package:provider/provider.dart';
 
 import '../../app/profile_controller.dart';
 import '../../catalog/catalog.dart';
+import '../../data/app_repository.dart';
 import '../../design/components/app_button.dart';
 import '../../design/components/app_card.dart';
+import '../../design/components/confirm_dialog.dart';
 import '../../design/components/net_info.dart';
 import '../../design/design_showcase_page.dart';
 import '../../design/tokens.dart';
+import '../../dev/demo_data.dart';
 import '../../domain/models.dart';
 import 'backup_section.dart';
 import 'profile_form_fields.dart';
@@ -69,6 +72,32 @@ class _ProfilePageState extends State<ProfilePage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
     if (mounted) setState(() => _saving = false);
+  }
+
+  Future<void> _loadDemo() async {
+    final repo = context.read<AppRepository>();
+    final profile = context.read<ProfileController>().profile;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Örnek veri yüklensin mi?',
+      body:
+          'Mevcut tüm denemeler silinip yerine 6 aylık örnek veri yüklenecek.',
+      confirmLabel: 'Yükle',
+    );
+    if (!ok) return;
+    var message = 'Örnek veri yüklendi';
+    try {
+      await repo.replaceAll(
+        profile ?? demoProfile,
+        buildDemoAttempts(today: DateTime.now()),
+      );
+    } catch (_) {
+      message = 'Örnek veri yüklenemedi';
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -165,6 +194,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     builder: (_) => const DesignShowcasePage(),
                   ),
                 ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                label: 'Örnek veri yükle',
+                icon: Icons.science_outlined,
+                variant: AppButtonVariant.ghost,
+                fullWidth: true,
+                onPressed: _loadDemo,
               ),
             ],
           ],
