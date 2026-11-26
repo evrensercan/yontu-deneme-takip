@@ -93,7 +93,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('AYT'));
     await settle(tester);
-    await tester.tap(find.text('Sayısal'));
+    await tester.tap(find.byTooltip('Filtrele'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sayısal').last);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
     await settle(tester);
     expect(
       tester

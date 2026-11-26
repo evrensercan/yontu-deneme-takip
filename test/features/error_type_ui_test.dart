@@ -252,7 +252,7 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('İşlem hatası · %80'), findsOneWidget);
+    expect(find.textContaining('İşlem %80'), findsOneWidget);
     await disposeApp(tester, repo);
   });
 }

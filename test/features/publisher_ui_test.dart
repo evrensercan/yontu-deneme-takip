@@ -54,7 +54,11 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('Yayınların zorluğu'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
     );
     expect(find.text('2 deneme · ort. 32 net'), findsOneWidget);
     expect(find.text('2 deneme · ort. 22 net'), findsOneWidget);
