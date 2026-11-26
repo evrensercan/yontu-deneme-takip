@@ -1,4 +1,4 @@
-package com.cita.denemetakip
+package com.yontu.app
 
 import io.flutter.embedding.android.FlutterActivity
 
