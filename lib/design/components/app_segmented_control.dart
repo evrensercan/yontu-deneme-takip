@@ -9,6 +9,7 @@ class SegmentOption<T> {
   final String label;
 }
 
+/// Hap şeklinde seçici; seçili parça açık zeminle öne çıkar.
 class AppSegmentedControl<T> extends StatelessWidget {
   const AppSegmentedControl({
     super.key,
@@ -16,6 +17,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.expand = true,
   });
 
   final String label;
@@ -23,28 +25,49 @@ class AppSegmentedControl<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
 
+  /// false iken parçalar içeriğe göre boyutlanır (başlıktaki küçük anahtar).
+  final bool expand;
+
+  static const double _trackHeight = 40;
+  static const double _inset = 3;
+  static final BorderRadius _pill = BorderRadius.circular(999);
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
       label: label,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: AppColors.line,
-          borderRadius: BorderRadius.circular(AppRadius.control + 2),
-        ),
-        child: Row(
-          children: [
-            for (final option in options)
-              Expanded(child: _segment(context, option)),
-          ],
-        ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Görsel iz 40 dp; dokunma alanı 48 dp kalır.
+          Positioned.fill(
+            child: Center(
+              child: Container(
+                height: _trackHeight,
+                decoration: BoxDecoration(
+                  color: AppColors.line,
+                  borderRadius: _pill,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _inset),
+            child: Row(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                for (final option in options)
+                  expand ? Expanded(child: _segment(option)) : _segment(option),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _segment(BuildContext context, SegmentOption<T> option) {
+  Widget _segment(SegmentOption<T> option) {
     final selected = option.value == value;
     return Semantics(
       container: true,
@@ -53,25 +76,39 @@ class AppSegmentedControl<T> extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       label: option.label,
       excludeSemantics: true,
-      child: Material(
-        color: selected ? AppColors.ink : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.control - 2),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.control - 2),
-          onTap: () => onChanged(option.value),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.minTouch - 4),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: Text(
-                  option.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selected ? AppColors.surface : AppColors.ink,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+      child: InkWell(
+        borderRadius: _pill,
+        onTap: () => onChanged(option.value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.minTouch),
+          child: Center(
+            widthFactor: 1,
+            child: Material(
+              color: selected ? AppColors.surface : Colors.transparent,
+              borderRadius: _pill,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: _trackHeight - 2 * _inset,
+                  minWidth: expand ? double.infinity : 0,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: Text(
+                      option.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 15,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),

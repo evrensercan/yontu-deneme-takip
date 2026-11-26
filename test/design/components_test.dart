@@ -127,6 +127,42 @@ void main() {
     handle.dispose();
   });
 
+  Widget segmented({bool expand = true}) => AppSegmentedControl<int>(
+    label: 'Sınav',
+    expand: expand,
+    options: const [SegmentOption(0, 'TYT'), SegmentOption(1, 'AYT')],
+    value: 0,
+    onChanged: (_) {},
+  );
+
+  testWidgets(
+    'AppSegmentedControl seçili parça açık zeminli, 48 dp dokunulur',
+    (tester) async {
+      await tester.pumpWidget(host(segmented()));
+      final material = tester.widget<Material>(
+        find
+            .ancestor(of: find.text('TYT'), matching: find.byType(Material))
+            .first,
+      );
+      expect(material.color, AppColors.surface);
+      final tap = find.ancestor(
+        of: find.text('AYT'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(tap).height, greaterThanOrEqualTo(48));
+    },
+  );
+
+  testWidgets('AppSegmentedControl expand false iken içeriğe göre daralır', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(segmented(expand: false)));
+    expect(
+      tester.getSize(find.byType(AppSegmentedControl<int>)).width,
+      lessThan(300),
+    );
+  });
+
   testWidgets('DeltaBadge artış ve düşüşü metin ve ikonla anlatır', (
     tester,
   ) async {
