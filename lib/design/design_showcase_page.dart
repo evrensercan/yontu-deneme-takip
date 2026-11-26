@@ -41,9 +41,9 @@ class _DesignShowcasePageState extends State<DesignShowcasePage> {
         ],
         currentIndex: _navIndex,
         onSelect: (index) => setState(() => _navIndex = index),
-        onAdd: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ekle butonu çalışıyor')),
-        ),
+        onAdd: () => ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Ekle butonu çalışıyor'))),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -141,7 +141,11 @@ class _DesignShowcasePageState extends State<DesignShowcasePage> {
                       DeltaBadge(value: null),
                     ],
                   ),
-                  AppProgressBar(value: 78.5, max: 90, label: 'Hedefe ilerleme'),
+                  AppProgressBar(
+                    value: 78.5,
+                    max: 90,
+                    label: 'Hedefe ilerleme',
+                  ),
                 ],
               ),
             ),

@@ -4,6 +4,7 @@ import '../../catalog/catalog.dart';
 import '../../design/components/app_card.dart';
 import '../../design/tokens.dart';
 import '../../domain/analytics.dart';
+import '../../domain/error_types.dart';
 
 class TopicPriorityList extends StatelessWidget {
   const TopicPriorityList({super.key, required this.topics});
@@ -23,6 +24,18 @@ class TopicPriorityList extends StatelessWidget {
             ),
     );
   }
+
+  // Baskın sebep varsa alt satıra eklenir.
+  String _subtitle(TopicPriority topic) {
+    final base =
+        '${getSubjectName(topic.subjectId)} · ${topic.attemptCount} denemede';
+    final type = topic.dominantErrorType;
+    return type == null ? base : '$base · çoğu ${_lower(errorTypeName(type))}';
+  }
+
+  // Dart'ın toLowerCase'i 'İ' harfini noktalı birleşik karaktere çevirir.
+  String _lower(String text) =>
+      text.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
 
   Widget _row(int rank, TopicPriority topic) => Row(
     children: [
@@ -54,7 +67,7 @@ class TopicPriorityList extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             Text(
-              '${getSubjectName(topic.subjectId)} · ${topic.attemptCount} denemede',
+              _subtitle(topic),
               style: const TextStyle(fontSize: 14, color: AppColors.inkMuted),
             ),
           ],

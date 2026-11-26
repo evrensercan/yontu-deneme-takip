@@ -224,6 +224,30 @@ void main() {
     await disposeApp(tester, repo);
   });
 
+  testWidgets('öncelikli konuda baskın sebep yazar', (tester) async {
+    final repo = await openAnalysis(tester, [
+      tytWith('a', '2026-11-01', 20, const [
+        TopicMiss(
+          topicId: 'tyt.turkce.sozcukte-anlam',
+          wrong: 2,
+          blank: 0,
+          errorTypes: {ErrorType.attention: 2},
+        ),
+      ]),
+      tytWith('b', '2026-11-08', 20, const [
+        TopicMiss(
+          topicId: 'tyt.turkce.sozcukte-anlam',
+          wrong: 1,
+          blank: 0,
+          errorTypes: {ErrorType.attention: 1},
+        ),
+      ]),
+    ]);
+    await tester.scrollUntilVisible(find.text('Sözcükte Anlam'), 300);
+    expect(find.textContaining('çoğu dikkat hatası'), findsOneWidget);
+    await disposeApp(tester, repo);
+  });
+
   testWidgets('analiz 1,3 yazı ölçeğinde taşmaz', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
