@@ -11,5 +11,7 @@ void main() {
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const AppErrorView();
   }
-  runApp(YksApp(repository: AppRepository(AppDatabase.open())));
+  runApp(
+    YksApp(repository: AppRepository(AppDatabase.open()), showIntro: true),
+  );
 }

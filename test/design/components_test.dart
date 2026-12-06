@@ -247,6 +247,15 @@ void main() {
     expect(find.text('Tasarım Vitrini'), findsOneWidget);
   });
 
+  test('YontuMarkPainter ilerleme değişince yeniden çizer', () {
+    expect(
+      const YontuMarkPainter(
+        progress: 0,
+      ).shouldRepaint(const YontuMarkPainter(progress: 1)),
+      isTrue,
+    );
+  });
+
   testWidgets('YontuMark istenen boyutta logo olarak okunur', (tester) async {
     await tester.pumpWidget(host(const YontuMark(size: 64)));
     expect(tester.getSize(find.byType(YontuMark)), const Size(64, 64));

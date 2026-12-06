@@ -6,9 +6,17 @@ import '../tokens.dart';
 ///
 /// Çizim `assets/brand/yontu_c1.svg` ile aynı 1254 birimlik tuvali kullanır.
 class YontuMark extends StatelessWidget {
-  const YontuMark({super.key, required this.size, this.showBackground = true});
+  const YontuMark({
+    super.key,
+    required this.size,
+    this.showBackground = true,
+    this.progress = 1,
+  });
 
   final double size;
+
+  /// Açılış animasyonu için; bkz. [YontuMarkPainter.progress].
+  final double progress;
 
   /// Petrol yuvarlak kare zemini çizer; petrol bir kartın üstünde kapatılır.
   final bool showBackground;
@@ -20,16 +28,32 @@ class YontuMark extends StatelessWidget {
       image: true,
       child: CustomPaint(
         size: Size.square(size),
-        painter: YontuMarkPainter(showBackground: showBackground),
+        painter: YontuMarkPainter(
+          showBackground: showBackground,
+          progress: progress,
+        ),
       ),
     );
   }
 }
 
 class YontuMarkPainter extends CustomPainter {
-  const YontuMarkPainter({this.showBackground = true});
+  const YontuMarkPainter({this.showBackground = true, this.progress = 1});
 
   final bool showBackground;
+
+  /// 0: parçalar görünmez, 1: logo tam. Taş, blok ve kalem sırayla
+  /// aşağıdan yükselerek belirir.
+  final double progress;
+
+  // Parça başlangıç indeksleri: taş 0-4, blok 5-7, kalem 8-...
+  static const int _blockStart = 5;
+  static const int _pencilStart = 8;
+  static const List<(double, double)> _windows = [
+    (0, 0.45),
+    (0.2, 0.65),
+    (0.4, 0.85),
+  ];
 
   static const double canvasSize = 1254;
   static const Offset _artOffset = Offset(4, 22);
@@ -158,17 +182,31 @@ class YontuMarkPainter extends CustomPainter {
       );
     }
     canvas.translate(_artOffset.dx, _artOffset.dy);
-    for (final (color, points) in _shapes) {
+    for (var i = 0; i < _shapes.length; i++) {
+      final (color, points) = _shapes[i];
+      final group = i < _blockStart ? 0 : (i < _pencilStart ? 1 : 2);
+      final t = _groupProgress(group);
+      if (t <= 0) continue;
+      canvas.save();
+      canvas.translate(0, (1 - t) * 160);
       canvas.drawPath(
         Path()..addPolygon(points, true),
         Paint()
-          ..color = color
+          ..color = color.withValues(alpha: color.a * t)
           ..isAntiAlias = true,
       );
+      canvas.restore();
     }
+  }
+
+  double _groupProgress(int group) {
+    if (progress >= 1) return 1;
+    final (start, end) = _windows[group];
+    final raw = ((progress - start) / (end - start)).clamp(0.0, 1.0);
+    return Curves.easeOutCubic.transform(raw);
   }
 
   @override
   bool shouldRepaint(YontuMarkPainter old) =>
-      old.showBackground != showBackground;
+      old.showBackground != showBackground || old.progress != progress;
 }

@@ -9,6 +9,7 @@ import '../features/profile/app_links_service.dart';
 import '../features/profile/backup_file_service.dart';
 import '../features/share/share_service.dart';
 import 'brand.dart';
+import 'intro_splash.dart';
 import 'profile_controller.dart';
 import 'router.dart';
 
@@ -19,12 +20,16 @@ class YksApp extends StatefulWidget {
     this.backupFiles = const FilePickerBackupFileService(),
     this.shareService = const SharePlusShareService(),
     this.appLinks = const UrlLauncherAppLinksService(),
+    this.showIntro = false,
   });
 
   final AppRepository repository;
   final BackupFileService backupFiles;
   final ShareService shareService;
   final AppLinksService appLinks;
+
+  /// Açılış animasyonu; yalnızca gerçek uygulamada açılır.
+  final bool showIntro;
 
   @override
   State<YksApp> createState() => _YksAppState();
@@ -63,6 +68,9 @@ class _YksAppState extends State<YksApp> {
         supportedLocales: const [Locale('tr', 'TR')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: _router,
+        builder: widget.showIntro
+            ? (context, child) => IntroSplash(child: child!)
+            : null,
       ),
     );
   }
