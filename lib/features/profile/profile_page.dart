@@ -14,6 +14,7 @@ import '../../design/design_showcase_page.dart';
 import '../../design/tokens.dart';
 import '../../dev/demo_data.dart';
 import '../../domain/models.dart';
+import 'app_links_service.dart';
 import 'backup_section.dart';
 import 'profile_form_fields.dart';
 
@@ -183,6 +184,22 @@ class _ProfilePageState extends State<ProfilePage> {
               fullWidth: true,
               onPressed: () => showNetInfo(context),
             ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: 'Uygulamayı paylaş',
+              icon: Icons.share_outlined,
+              variant: AppButtonVariant.ghost,
+              fullWidth: true,
+              onPressed: () => context.read<AppLinksService>().shareApp(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: 'Puan ver',
+              icon: Icons.star_outline_rounded,
+              variant: AppButtonVariant.ghost,
+              fullWidth: true,
+              onPressed: _openStore,
+            ),
             if (kDebugMode) ...[
               const SizedBox(height: AppSpacing.md),
               AppButton(
@@ -209,6 +226,14 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _openStore() async {
+    final opened = await context.read<AppLinksService>().openStorePage();
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Bağlantı açılamadı')));
   }
 
   Widget _sectionTitle(String text) => Padding(

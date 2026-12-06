@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../data/app_repository.dart';
 import '../design/theme.dart';
+import '../features/profile/app_links_service.dart';
 import '../features/profile/backup_file_service.dart';
 import '../features/share/share_service.dart';
 import 'brand.dart';
@@ -17,11 +18,13 @@ class YksApp extends StatefulWidget {
     required this.repository,
     this.backupFiles = const FilePickerBackupFileService(),
     this.shareService = const SharePlusShareService(),
+    this.appLinks = const UrlLauncherAppLinksService(),
   });
 
   final AppRepository repository;
   final BackupFileService backupFiles;
   final ShareService shareService;
+  final AppLinksService appLinks;
 
   @override
   State<YksApp> createState() => _YksAppState();
@@ -47,6 +50,7 @@ class _YksAppState extends State<YksApp> {
         Provider<AppRepository>.value(value: widget.repository),
         Provider<BackupFileService>.value(value: widget.backupFiles),
         Provider<ShareService>.value(value: widget.shareService),
+        Provider<AppLinksService>.value(value: widget.appLinks),
         ChangeNotifierProvider<ProfileController>.value(
           value: _profileController,
         ),

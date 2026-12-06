@@ -15,6 +15,11 @@ void main() {
     expect(manifest, isNot(contains('android.permission.INTERNET')));
   });
 
+  test('mağaza ve web bağlantılarını açabilmek için sorgu tanımlıdır', () {
+    expect(manifest, contains('android:scheme="market"'));
+    expect(manifest, contains('android:scheme="https"'));
+  });
+
   test('uygulama adı Yontu ve uyarlanabilir ikonu vardır', () {
     expect(manifest, contains('android:label="Yontu"'));
     expect(
