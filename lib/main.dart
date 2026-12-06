@@ -12,6 +12,10 @@ void main() {
     ErrorWidget.builder = (_) => const AppErrorView();
   }
   runApp(
-    YksApp(repository: AppRepository(AppDatabase.open()), showIntro: true),
+    YksApp(
+      repository: AppRepository(AppDatabase.open()),
+      showIntro: true,
+      hintsEnabled: true,
+    ),
   );
 }

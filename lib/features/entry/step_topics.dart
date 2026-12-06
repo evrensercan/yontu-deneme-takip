@@ -9,6 +9,8 @@ import '../../domain/error_types.dart';
 import '../../domain/models.dart';
 import '../../domain/net.dart';
 import '../../domain/validation.dart';
+import '../hints/hint_anchor.dart';
+import '../hints/hints_controller.dart';
 import 'attempt_draft_controller.dart';
 
 enum _MissMode { wrong, blank }
@@ -234,9 +236,12 @@ class _StepTopicsState extends State<StepTopics> {
       spacing: AppSpacing.md,
       children: [
         const Divider(height: AppSpacing.sm, color: AppColors.line),
-        const Text(
-          'Sebepler',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        const HintAnchor(
+          id: HintId.entryReasons,
+          child: Text(
+            'Sebepler',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
         ),
         const Text(
           'İsteğe bağlı: her konunun hatası bilgiden mi, dikkatten mi, '

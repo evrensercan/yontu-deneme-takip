@@ -12,6 +12,8 @@ import '../../domain/calendar.dart';
 import '../../domain/models.dart';
 import '../../shared/dates.dart';
 import '../../shared/format.dart';
+import '../hints/hint_anchor.dart';
+import '../hints/hints_controller.dart';
 import 'attempt_calendar.dart';
 import 'attempt_card.dart';
 
@@ -157,34 +159,37 @@ class _AttemptsPageState extends State<AttemptsPage> {
     final selected = _filterKey;
     return [
       // Dört seçenek dar ekranda da tamamen görünsün diye sarılır.
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.xs,
-        children: [
-          for (final (key, label) in const [
-            ('tumu', 'Tümü'),
-            ('tyt', 'TYT'),
-            ('ayt', 'AYT'),
-            ('brans', 'Branş'),
-          ])
-            ChoiceChip(
-              key: ValueKey('attempt-chip-$key'),
-              label: Text(label),
-              selected: selected == key,
-              showCheckmark: false,
-              selectedColor: AppColors.primary,
-              backgroundColor: AppColors.surface,
-              side: BorderSide(
-                color: selected == key ? AppColors.primary : AppColors.line,
+      HintAnchor(
+        id: HintId.attemptsFilters,
+        child: Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final (key, label) in const [
+              ('tumu', 'Tümü'),
+              ('tyt', 'TYT'),
+              ('ayt', 'AYT'),
+              ('brans', 'Branş'),
+            ])
+              ChoiceChip(
+                key: ValueKey('attempt-chip-$key'),
+                label: Text(label),
+                selected: selected == key,
+                showCheckmark: false,
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surface,
+                side: BorderSide(
+                  color: selected == key ? AppColors.primary : AppColors.line,
+                ),
+                labelStyle: TextStyle(
+                  color: selected == key ? AppColors.onPrimary : AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+                shape: const StadiumBorder(),
+                onSelected: (_) => _setFilter(key),
               ),
-              labelStyle: TextStyle(
-                color: selected == key ? AppColors.onPrimary : AppColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-              shape: const StadiumBorder(),
-              onSelected: (_) => _setFilter(key),
-            ),
-        ],
+          ],
+        ),
       ),
       if (selected == 'brans' && branchSubjects.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.sm),

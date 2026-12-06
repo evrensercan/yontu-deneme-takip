@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../design/components/app_bottom_nav.dart';
+import '../features/hints/hint_anchor.dart';
+import '../features/hints/hints_controller.dart';
 
 abstract final class AppRoutes {
   static const home = '/';
@@ -44,25 +46,32 @@ class AppShell extends StatelessWidget {
       },
       child: Scaffold(
         body: SafeArea(bottom: false, child: navigationShell),
-        bottomNavigationBar: AppBottomNav(
-          items: const [
-            AppNavItem('Ana Sayfa', Icons.home_outlined, Icons.home_rounded),
-            AppNavItem(
-              'Denemeler',
-              Icons.history_rounded,
-              Icons.history_rounded,
-            ),
-            AppNavItem(
-              'Analiz',
-              Icons.insights_outlined,
-              Icons.insights_rounded,
-            ),
-          ],
-          currentIndex: navigationShell.currentIndex,
-          onSelect: navigationShell.goBranch,
-          onAdd: () => openEntryFlow(context),
+        bottomNavigationBar: _withHomeHint(
+          AppBottomNav(
+            items: const [
+              AppNavItem('Ana Sayfa', Icons.home_outlined, Icons.home_rounded),
+              AppNavItem(
+                'Denemeler',
+                Icons.history_rounded,
+                Icons.history_rounded,
+              ),
+              AppNavItem(
+                'Analiz',
+                Icons.insights_outlined,
+                Icons.insights_rounded,
+              ),
+            ],
+            currentIndex: navigationShell.currentIndex,
+            onSelect: navigationShell.goBranch,
+            onAdd: () => openEntryFlow(context),
+          ),
         ),
       ),
     );
   }
+
+  // + ipucu yalnızca Ana Sayfa sekmesinde gösterilir.
+  Widget _withHomeHint(Widget nav) => navigationShell.currentIndex == 0
+      ? HintAnchor(id: HintId.homeAdd, alignEnd: true, child: nav)
+      : nav;
 }

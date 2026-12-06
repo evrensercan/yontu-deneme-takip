@@ -14,6 +14,7 @@ import '../../design/design_showcase_page.dart';
 import '../../design/tokens.dart';
 import '../../dev/demo_data.dart';
 import '../../domain/models.dart';
+import '../hints/hints_controller.dart';
 import 'app_links_service.dart';
 import 'backup_section.dart';
 import 'profile_form_fields.dart';
@@ -200,6 +201,14 @@ class _ProfilePageState extends State<ProfilePage> {
               fullWidth: true,
               onPressed: _openStore,
             ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: 'İpuçlarını yeniden göster',
+              icon: Icons.lightbulb_outline_rounded,
+              variant: AppButtonVariant.ghost,
+              fullWidth: true,
+              onPressed: _resetHints,
+            ),
             if (kDebugMode) ...[
               const SizedBox(height: AppSpacing.md),
               AppButton(
@@ -226,6 +235,16 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _resetHints() async {
+    await context.read<HintsController>().resetAll();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('İpuçları yeniden gösterilecek')),
+      );
   }
 
   Future<void> _openStore() async {

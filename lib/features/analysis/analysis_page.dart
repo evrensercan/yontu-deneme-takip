@@ -16,6 +16,8 @@ import '../../domain/error_types.dart';
 import '../../domain/models.dart';
 import '../../domain/publishers.dart';
 import '../../shared/format.dart';
+import '../hints/hint_anchor.dart';
+import '../hints/hints_controller.dart';
 import 'analysis_filters.dart';
 import 'fire_ranking_card.dart';
 import 'net_trend_chart.dart';
@@ -85,7 +87,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
             if (all.isEmpty)
               _empty('Analiz için deneme ekle', withAction: true)
             else ...[
-              _chips(subjectId),
+              HintAnchor(id: HintId.analysisChips, child: _chips(subjectId)),
               _filterRow(subjectId, track),
               const SizedBox(height: AppSpacing.sm),
               ...(subjectId == null

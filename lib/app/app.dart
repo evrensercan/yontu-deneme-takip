@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../data/app_repository.dart';
 import '../design/theme.dart';
+import '../features/hints/hints_controller.dart';
 import '../features/profile/app_links_service.dart';
 import '../features/profile/backup_file_service.dart';
 import '../features/share/share_service.dart';
@@ -21,6 +22,7 @@ class YksApp extends StatefulWidget {
     this.shareService = const SharePlusShareService(),
     this.appLinks = const UrlLauncherAppLinksService(),
     this.showIntro = false,
+    this.hintsEnabled = false,
   });
 
   final AppRepository repository;
@@ -31,6 +33,9 @@ class YksApp extends StatefulWidget {
   /// Açılış animasyonu; yalnızca gerçek uygulamada açılır.
   final bool showIntro;
 
+  /// Ekran ipuçları; yalnızca gerçek uygulamada açılır.
+  final bool hintsEnabled;
+
   @override
   State<YksApp> createState() => _YksAppState();
 }
@@ -40,10 +45,15 @@ class _YksAppState extends State<YksApp> {
     widget.repository,
   );
   late final GoRouter _router = buildAppRouter(_profileController);
+  late final HintsController _hintsController = HintsController(
+    widget.repository,
+    enabled: widget.hintsEnabled,
+  );
 
   @override
   void dispose() {
     _router.dispose();
+    _hintsController.dispose();
     _profileController.dispose();
     super.dispose();
   }
@@ -59,6 +69,7 @@ class _YksAppState extends State<YksApp> {
         ChangeNotifierProvider<ProfileController>.value(
           value: _profileController,
         ),
+        ChangeNotifierProvider<HintsController>.value(value: _hintsController),
       ],
       child: MaterialApp.router(
         title: appBrandName,
