@@ -17,12 +17,16 @@ class AppBottomNav extends StatelessWidget {
     required this.currentIndex,
     required this.onSelect,
     required this.onAdd,
+    this.addButtonBuilder,
   });
 
   final List<AppNavItem> items;
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd;
+
+  /// + butonunu sarmak için (ör. ipucu baloncuğu).
+  final Widget Function(Widget addButton)? addButtonBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -43,21 +47,25 @@ class AppBottomNav extends StatelessWidget {
               for (var i = 0; i < items.length; i++)
                 Expanded(child: _tab(items[i], i == currentIndex, i)),
               const SizedBox(width: AppSpacing.xs),
-              Tooltip(
-                message: 'Deneme ekle',
-                child: Material(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(AppRadius.control + 2),
-                  child: InkWell(
+              _wrapAdd(
+                Tooltip(
+                  message: 'Deneme ekle',
+                  child: Material(
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(AppRadius.control + 2),
-                    onTap: onAdd,
-                    child: const SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: Icon(
-                        Icons.add_rounded,
-                        size: 30,
-                        color: AppColors.onPrimary,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(
+                        AppRadius.control + 2,
+                      ),
+                      onTap: onAdd,
+                      child: const SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: Icon(
+                          Icons.add_rounded,
+                          size: 30,
+                          color: AppColors.onPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -69,6 +77,9 @@ class AppBottomNav extends StatelessWidget {
       ),
     );
   }
+
+  Widget _wrapAdd(Widget button) =>
+      addButtonBuilder == null ? button : addButtonBuilder!(button);
 
   Widget _tab(AppNavItem item, bool selected, int index) {
     final color = selected ? AppColors.ink : AppColors.inkMuted;

@@ -34,11 +34,25 @@ class HintsController extends ChangeNotifier {
   Map<String, String>? _settings;
   final Map<HintId, Object> _owners = {};
 
+  // Bu açılışta gösterilen ipucu kapatılana kadar ekranda kalır; kalıcı
+  // olarak ise ilk gösterildiği anda görüldü sayılır.
+  final Set<HintId> _shownThisSession = {};
+  final Set<HintId> _dismissedThisSession = {};
+
   bool shouldShow(HintId id) {
     final settings = _settings;
     if (!enabled || settings == null) return false;
     if (settings[settingHintsOff] == '1') return false;
+    if (_dismissedThisSession.contains(id)) return false;
+    if (_shownThisSession.contains(id)) return true;
     return settings[hintSettingKey(id)] != 'seen';
+  }
+
+  /// İpucu ekrana geldi: sonraki açılışlarda bir daha gösterilmez.
+  void markShown(HintId id) {
+    if (_shownThisSession.add(id)) {
+      unawaited(_persist(hintSettingKey(id), 'seen'));
+    }
   }
 
   /// Aynı ipucunu taşıyan birden çok öğe varsa yalnızca ilki gösterir.
@@ -49,12 +63,25 @@ class HintsController extends ChangeNotifier {
     if (identical(_owners[id], owner)) _owners.remove(id);
   }
 
-  Future<void> dismiss(HintId id) =>
-      _repository.setSetting(hintSettingKey(id), 'seen');
+  Future<void> dismiss(HintId id) {
+    _dismissedThisSession.add(id);
+    notifyListeners();
+    return _persist(hintSettingKey(id), 'seen');
+  }
 
-  Future<void> disableAll() => _repository.setSetting(settingHintsOff, '1');
+  Future<void> disableAll() => _persist(settingHintsOff, '1');
+
+  Future<void> _persist(String key, String value) async {
+    try {
+      await _repository.setSetting(key, value);
+    } catch (_) {
+      // İpucu ayarı kaydedilemezse uygulama akışı bozulmaz.
+    }
+  }
 
   Future<void> resetAll() async {
+    _shownThisSession.clear();
+    _dismissedThisSession.clear();
     await _repository.setSetting(settingHintsOff, '0');
     for (final id in HintId.values) {
       await _repository.setSetting(hintSettingKey(id), 'new');

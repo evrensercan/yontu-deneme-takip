@@ -35,6 +35,7 @@ class _HintAnchorState extends State<HintAnchor> {
   final LayerLink _link = LayerLink();
   final OverlayPortalController _portal = OverlayPortalController();
   HintsController? _controller;
+  ScrollPosition? _scroll;
 
   // Yerleşim; hedefin konumu bilindikten sonra hesaplanır.
   bool _measured = false;
@@ -47,7 +48,26 @@ class _HintAnchorState extends State<HintAnchor> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller = context.watch<HintsController?>();
+    // Klavye açılınca da yeniden yerleşsin.
+    MediaQuery.viewInsetsOf(context);
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (!identical(scroll, _scroll)) {
+      _scroll?.removeListener(_onScroll);
+      _scroll = scroll?..addListener(_onScroll);
+    }
     _sync();
+  }
+
+  bool _remeasureScheduled = false;
+
+  // Kaydırma bildirimi yerleşimden önce gelir; ölçüm kare sonuna ertelenir.
+  void _onScroll() {
+    if (!_portal.isShowing || _remeasureScheduled) return;
+    _remeasureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _remeasureScheduled = false;
+      if (mounted && _portal.isShowing) _measure();
+    });
   }
 
   @override
@@ -58,6 +78,7 @@ class _HintAnchorState extends State<HintAnchor> {
 
   @override
   void dispose() {
+    _scroll?.removeListener(_onScroll);
     _controller?.release(widget.id, this);
     super.dispose();
   }
@@ -77,7 +98,10 @@ class _HintAnchorState extends State<HintAnchor> {
       if (!mounted) return;
       if (show) {
         _measure();
-        if (!_portal.isShowing) _portal.show();
+        if (!_portal.isShowing) {
+          _portal.show();
+          _controller?.markShown(widget.id);
+        }
       } else if (_portal.isShowing) {
         _portal.hide();
       }
